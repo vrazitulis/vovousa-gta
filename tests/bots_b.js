@@ -1,5 +1,6 @@
 // Bots for mission pack B and the odd jobs. Only inputs a player has: keys, camera, E, attack, horn, radio.
-(window.botPacks = window.botPacks || []).push(({ g, G, P, W, keys, ang, D, goTo, tgt, base, setChoose, resetPath }) => {
+(window.botPacks = window.botPacks || []).push(({ g, G, P, W, keys, ang, D, goTo, tgt, base: base0, setChoose }) => {
+  const base = f => base0(() => { f(); }); // never hand a false back: that would stop the run
   const obj = () => document.getElementById('obj').textContent, read = l => { const m = G.mission && G.mission.meters.find(m => m.label.startsWith(l)); return !m ? null : m.text ?? m.v; }, all = () => g.targets().map(t => t.o), nearest = L => L.sort((a, b) => D(a, P) - D(b, P))[0], press = () => { keys(P.veh ? { Space: 1 } : {}); g.action('KeyE'); };
   let next = 0; const every = s => G.time > next ? (next = G.time + s, true) : false;
   const ride = v => { if (P.veh === v) return true; if (P.veh) { if (P.speed < 2) g.exitVeh(); keys({ Space: 1 }); return false; } if (goTo(v, 2.2)) g.enterVeh(v); return false; }, out = () => { if (!P.veh) return true; if (P.speed < 2) g.exitVeh(); keys({ Space: 1 }); return false; };
