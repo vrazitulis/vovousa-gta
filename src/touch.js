@@ -14,7 +14,7 @@ export function initTouch(a, start) {
   api = a; const dom = a.dom;
   // Phones with a stylus, tablets with a trackpad and touch laptops all report several pointers, so follow whatever is in use now.
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') setMode(true); else if (e.pointerType === 'mouse') setMode(false); }, true);
-  addEventListener('keydown', e => { if (e.code !== 'Unidentified' && /^(Key|Arrow|Space|Shift)/.test(e.code)) setMode(false); }, true);
+  addEventListener('keydown', e => { if (/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return; if (e.code !== 'Unidentified' && /^(Key|Arrow|Space|Shift)/.test(e.code)) setMode(false); }, true);
   setMode(start);
 
   dom.addEventListener('touchstart', e => { e.preventDefault(); }, { passive: false }); // no emulated mouse, zoom or scroll
@@ -25,8 +25,10 @@ export function initTouch(a, start) {
   const up = e => { if (stick && e.pointerId === stick.id) stickOff(); if (look && e.pointerId === look.id) look = null; };
   dom.addEventListener('pointermove', move); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) dom.addEventListener(t, up);
 
-  const btn = (id, down, rel) => { const b = el(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!a.live()) return; try { b.setPointerCapture(e.pointerId); } catch { } b.classList.add('p'); held.set(e.pointerId, b); down(); }); const off = e => { if (held.get(e.pointerId) !== b) return; held.delete(e.pointerId); b.classList.remove('p'); rel && rel(); }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, off); };
-  btn('tE', () => a.action('KeyE')); btn('prompt', () => a.action('KeyE')); btn('tF', () => a.action('Ride')); btn('tA', a.attack); btn('tM', () => a.action('KeyM')); btn('tP', a.pause); btn('tR', () => a.action('KeyR')); btn('tH', () => a.action('KeyH'));
+  // A finger on Pause or Jobs opens a sheet at once; the click that follows must not press whatever has appeared under it.
+  let ghost = false; addEventListener('pointerdown', () => { ghost = false; }, true); addEventListener('click', e => { if (ghost && e.isTrusted && !e.target.closest('#hud')) { e.preventDefault(); e.stopPropagation(); } ghost = false; }, true);
+  const btn = (id, down, rel) => { const b = el(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ghost = true; if (!a.live()) return; try { b.setPointerCapture(e.pointerId); } catch { } b.classList.add('p'); held.set(e.pointerId, b); down(); }); const off = e => { if (held.get(e.pointerId) !== b) return; held.delete(e.pointerId); b.classList.remove('p'); rel && rel(); }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, off); };
+  btn('tE', () => a.action('KeyE')); btn('prompt', () => a.action('KeyE')); btn('tF', () => a.action('Ride')); btn('tA', a.attack); btn('tM', () => a.action('KeyM')); btn('tL', () => a.action('KeyJ')); btn('tP', a.pause); btn('tR', () => a.action('KeyR')); btn('tH', () => a.action('KeyH'));
   btn('tJ', () => T.jump = 1, () => T.jump = 0); btn('tG', () => T.gas = 1, () => T.gas = 0); btn('tB', () => T.rev = 1, () => T.rev = 0); btn('tS', () => T.brake = 1, () => T.brake = 0);
   btn('tV', () => a.action('KeyV')); btn('weapon', () => a.action('Digit' + ((G.weapon + 1) % G.weapons.length + 1)));
   document.addEventListener('contextmenu', e => { if (dev.touch) e.preventDefault(); }); addEventListener('blur', releaseTouch);
@@ -41,5 +43,5 @@ export function updateTouch(pr) {
   const f = /^E — (get in|try|borrow) /.test(pr || ''), e = pr && !f, act = !w && !P.swim && !off;
   set('tE', !!e, G.hint ? (/hook/.test(pr) ? 'Hook' : /light/.test(pr) ? 'Light' : 'Take') : /ring/.test(pr) ? 'Ring' : /drink/.test(pr) ? 'Drink' : /go inside/.test(pr) ? 'Go in' : /go outside/.test(pr) ? 'Go out' : /talk|chat|\(.*\)$/.test(pr) ? 'Talk' : 'Use'); set('tF', !!(f || v), v ? 'Get out' : 'Get in');
   set('tA', act, G.onAttack ? 'Bang' : { crook: 'Whack', slipper: 'Throw' }[G.weapons[G.weapon]] || 'Slap'); set('tJ', act, 'Jump');
-  set('tG', w, G.log ? 'Faster' : beast ? 'Go' : 'Gas'); set('tB', w, G.log ? 'Slower' : beast ? 'Back' : 'Brake'); set('tS', !!v && !beast, 'Hand-brake'); set('tR', !!v && !beast); set('tH', !!v);
+  set('tG', w, G.log ? 'Faster' : beast ? 'Go' : 'Gas'); set('tB', w, G.log ? 'Slower' : beast ? 'Back' : 'Brake'); set('tS', !!v && !beast, 'Hand-brake'); set('tL', !w); set('tR', !!v && !beast); set('tH', !!v);
 }

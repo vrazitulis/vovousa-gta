@@ -1,6 +1,6 @@
 """Bake real geodata -> compact game assets.  usage: bake.py <vectors_dir> <rasters_dir> <out_dir>
 Local frame: origin = the 1748 stone bridge, +x east, +z SOUTH, metres. Playable square 4096 m, centre z=+800."""
-import numpy as np, json, sys, zlib, struct, math
+import numpy as np, json, os, sys, zlib, struct, math
 from PIL import Image
 from pyproj import Transformer
 from shapely.geometry import shape, Polygon, LineString, Point, box
@@ -57,6 +57,13 @@ for r in L('segment'):
     for p in (g.geoms if hasattr(g,'geoms') else [g]):
         if p.geom_type=='LineString' and p.length>3: roads.append(dict(c=r['class'],n=nm(r),p=np.array(p.coords)))
 print('roads',len(roads))
+# A few village lanes follow the satellite image instead of the map where the two disagree and a house would stand on the lane
+# (roads.json: "was" = first and last point of the mapped lane). The trees below keep using the mapped lanes for their random draws.
+roads0=[dict(r) for r in roads]
+for f in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'roads.json'))):
+    r=[r for r in roads if all(np.hypot(*(r['p'][k]-np.array(q)))<.2 for k,q in zip((0,-1),f['was']))]; assert len(r)==1,f; r=r[0]; P0=r['p']; n=np.array(f['p'],float)
+    if 'near' in f: i,j=[int(np.hypot(*(P0-np.array(q)).T).argmin()) for q in f['near']]; r['p']=np.vstack([P0[:i],n,P0[j+1:]])
+    else: ends=[any(np.hypot(*(o['p']-q).T).min()<.1 for o in roads if o is not r) for q in (n[0],n[-1])]; dead=[not any(np.hypot(*(o['p']-q).T).min()<.1 for o in roads if o is not r) for q in(P0[0],P0[-1])]; r['p']=np.vstack(([] if dead[0] or ends[0] else [P0[:1]])+[n]+([] if dead[1] or ends[1] else [P0[-1:]]))
 
 # ---------- the Aoos ----------
 rv=[LineString([P(c) for c in r['geometry']['coordinates']]) for r in L('water') if r['class']=='river' and r['geometry']['type']=='LineString']
@@ -175,6 +182,45 @@ for r,p in keep:
     if k=='house' and p.area>150 and rng.random()<.3: lv=3
     y=float(np.mean(h)*.5+h.max()*.5); pads.append((p,y))
     B.append(dict(k=k,n=n,p=np.round(c,2).tolist(),r=rects(p),y=y,lo=float(h.min()),lv=lv,roof=int(rng.choice([0,1,2],p=[.5,.27,.23])),wall=int(rng.choice([0,1,2],p=[.6,.28,.12])),s=int(rng.integers(1e6))))
+# Corrections traced by hand from 0.5 m satellite imagery of 22 July 2024 (roofs.json). Entries are found by the centroid
+# of the footprint they correct. rect = [x, z, width, depth, degrees] and poly are roof outlines, so the walls are set back
+# a little. Applied after every random draw above, and the trees below still use the first footprints for their own draws,
+# which keeps everything that is not corrected exactly where it was.
+keep0=list(keep); FIX=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'roofs.json'))); r2=np.random.default_rng(2024); gone=[]
+cen=np.array([p.centroid.coords[0] for _,p in keep0]); ccw_=lambda p:p if p.exterior.is_ccw else Polygon(list(p.exterior.coords)[::-1])
+# how each roof material looks from the ground (dry, sunlit); the measured colours only add the difference between roofs, because haze flattens them
+BASE=dict(p=(196,102,82),t=(158,122,98),s=(142,138,128),g=(150,156,158),w=(222,224,220),f=(196,190,176))
+mc={m:np.median([[int(e['col'][i:i+2],16) for i in(1,3,5)] for e in FIX if e.get('m')==m and 'col' in e],0) for m in BASE}
+def tint(e):
+    v=np.array([int(e['col'][i:i+2],16) for i in(1,3,5)],float) if 'col' in e else mc[e['m']]; d=np.clip(v-mc[e['m']],-34,34); d=d if e['m'] in 'pt' else d.mean()+.45*(d-d.mean()); hid=v[1]>v[0]+6 and e['m'] in 'pt'   # greener than red: a tree covers the roof
+    return '#%02x%02x%02x'%tuple(int(c) for c in np.clip(np.array(BASE[e['m']])+(0 if hid else 1.15)*d,40,250))
+def flatb(p,b):
+    c=np.round(np.array(p.exterior.coords)[:-1],2); h=hs(c[:,0],c[:,1]); b.update(p=c.tolist(),r=rects(p),y=float(np.mean(h)*.5+h.max()*.5),lo=float(h.min())); return b
+for e in FIX:
+    o=e.get('rect'); q=None
+    if o: q=rectp(o[:2],o[2]/2,o[3]/2,math.radians(o[4]))
+    elif 'poly' in e: q=Polygon(e['poly'])
+    if q is not None: q=ccw_(q.buffer(-.35,join_style=2)); assert q.geom_type=='Polygon',e
+    if e.get('new'):
+        b=flatb(q,dict(k=e.get('k','house'),n=None,p=0,r=0,y=0,lo=0,lv=e.get('lv',1),roof=2,wall=int(r2.choice([0,1,2],p=[.6,.28,.12])),s=int(r2.integers(1e6)))); B.append(b); keep.append((dict(names=None),q)); pads.append((q,b['y']))
+    else:
+        d=np.hypot(*(cen-np.array(e['at'])).T); i=int(d.argmin()); assert d[i]<1,(e['at'],d[i]); b=B[i]
+        if e.get('drop'): gone.append(i); continue
+        if 'shift' in e: q=ccw_(affinity.translate(keep0[i][1],*e['shift']))
+        if q is not None: flatb(q,b); keep[i]=(keep[i][0],q); pads[i]=(q,b['y'])
+        if 'k' in e: b['k']=e['k']
+        if 'lv' in e: b['lv']=e['lv']
+        elif b['k']=='shed': b['lv']=1
+    if e.get('form')=='ruin': b['k']='ruin'; b['lv']=1; continue
+    if 'm' in e: b['m']=e['m']; b['c']=tint(e)
+    if e.get('form') not in(None,'hip'): b['f']=e['form']
+for i in sorted(gone,reverse=True): del B[i],keep[i],pads[i]
+for i,b in enumerate(B):   # a lean-to rises towards the building it stands against, or towards the hill
+    if b.get('f')!='lean': continue
+    q=max(b['r'],key=lambda r:r[2]*r[3]); u=(-math.sin(q[4]),math.cos(q[4]),q[3]) if q[2]>=q[3] else (math.cos(q[4]),math.sin(q[4]),q[2]); s=[]
+    for g in(1,-1):
+        P_=Point(q[0]+g*u[0]*(u[2]+.6),q[1]+g*u[1]*(u[2]+.6)); near_=min(k[1].distance(P_) for j,k in enumerate(keep) if j!=i); s.append((8 if near_<1.2 else 0)+float(hs(np.array([P_.x]),np.array([P_.y]))[0]))
+    b['h']=1 if s[0]>=s[1] else -1
 print('buildings',len(B),[ (b['k'],b['n']) for b in B if b['n']])
 allR=dist([(dens(r['p'],6),HW[r['c']]) for r in roads if r['c'] not in('path','footway','steps')],16)
 for p,y in pads:
@@ -290,14 +336,15 @@ F=gaussian_filter(F,.8)[::2,::2]; q=np.round(F).astype(int); png(O+'/far.png',np
 g=gaussian_filter(chm,.6); pk=(g==maximum_filter(g,size=5))&(chm>3.2); X1,Z1=-2048.+np.arange(chm.shape[1]),Z0+np.arange(chm.shape[0]); nearV=np.zeros(chm.shape,bool)
 for cx,cz,rr in((0,40,650),(546,2454,320),(-434,-877,220)): nearV|=((X1[None,:]-cx)**2+(Z1[:,None]-cz)**2)<rr*rr
 pk|=(g==maximum_filter(g,size=5))&(chm>1.2)&(chm<=3.2)&nearV   # bushes and young trees where the player spends time
+edge0=np.minimum(np.minimum(*[dist([(dens(r['p'],6),HW[r['c']]) for r in roads0 if r['c'] in q],14) for q in(('secondary','unclassified'),('residential','service','pedestrian'))]),dist([(dens(r['p'],6),HW[r['c']]) for r in roads0 if r['c'] in('track','path','footway','steps')],14)); edge0=np.where(pm,-6,edge0); edge1=np.minimum(np.minimum(asph,cob),dirt)
 jj,ii=np.where(pk); x=-2048.+ii; z=Z0+jj; h=chm[pk]
 nd=lambda n:(lambda r,i:(i-r)/(i+r+1))(np.load(f'{R}/{n}_B04.npy'),np.load(f'{R}/{n}_B08.npy'))
 at=lambda A:A[np.clip(((z-Z0)/8).astype(int),0,512),np.clip(((x+2048)/8).astype(int),0,512)]
 sN,wN,pN=nd('sum'),nd('win'),nd('spr'); evg=np.minimum(at(wN),at(pN))/np.maximum(at(sN),.2)
 print('peaks',len(x),'evergreen ratio pct',np.percentile(evg,[5,25,50,75,95]))
 gi=lambda A:A[np.clip(((z-Z0)/C).round().astype(int),0,N-1),np.clip(((x-X0)/C).round().astype(int),0,N-1)]
-ok=(gi(np.minimum(np.minimum(asph,cob),dirt))>1.3)&(gi(riverD)>.5)&(gi(streamD)>.3)&(x>X0+6)&(x<X0+4090)&(z>Z0+6)&(z<Z0+4090)
-tr=STRtree([p.buffer(1.6) for _,p in keep]+[Point(AP).buffer(10.5)]+[plaza.buffer(2),LOW.buffer(1.2),LANE.buffer(1.2),LineString(STAIR[:2]).buffer(3),Point(-27.8,76).buffer(5),Point(-57,84).buffer(3)]+[LineString([b['a'],b['b']]).buffer(6) for b in bridges])
+ok=(gi(edge0)>1.3)&(gi(riverD)>.5)&(gi(streamD)>.3)&(x>X0+6)&(x<X0+4090)&(z>Z0+6)&(z<Z0+4090)
+tr=STRtree([p.buffer(1.6) for _,p in keep0]+[Point(AP).buffer(10.5)]+[plaza.buffer(2),LOW.buffer(1.2),LANE.buffer(1.2),LineString(STAIR[:2]).buffer(3),Point(-27.8,76).buffer(5),Point(-57,84).buffer(3)]+[LineString([b['a'],b['b']]).buffer(6) for b in bridges])
 hit=np.unique(tr.query([Point(a,b) for a,b in zip(x,z)],predicate='intersects')[0]); ok[hit]=False
 x,z,h,evg=x[ok],z[ok],h[ok],evg[ok]; el=hs(x,z)
 near=np.hypot(x,z-200); jit=rng.random(len(x)); thin=(near<900)|(jit<min(1,190000/len(x))); x,z,h,evg,el=[a[thin] for a in(x,z,h,evg,el)]
@@ -306,19 +353,20 @@ x=x+rng.uniform(-.4,.4,len(x)); z=z+rng.uniform(-.4,.4,len(x))
 # The canopy model misses much woodland that photographs and Sentinel-2 show (river gallery, ravine, gardens): infill where the red band is dark and NDVI high.
 bl=lambda n,x,z:map_coordinates(np.load(f'{R}/{n}.npy').astype('f4'),[(z-Z0)/8,(x+2048)/8],order=1,mode='nearest')
 s=5.3; xx,zz=np.meshgrid(np.arange(X0+8,X0+4088,s),np.arange(Z0+8,Z0+4088,s)); xx=(xx+rng.uniform(-1.9,1.9,xx.shape)).ravel(); zz=(zz+rng.uniform(-1.9,1.9,zz.shape)).ravel()
-core=np.min([np.hypot(xx-a,zz-b)-r_ for a,b,r_ in((0,30,420),(546,2454,200),(-420,-840,120))],0); mr=dist([(dens(r_['p'],12),0) for r_ in roads if r_['c'] in('secondary','unclassified','track') and r_['p'][:,1].max()>-500],320)
+core=np.min([np.hypot(xx-a,zz-b)-r_ for a,b,r_ in((0,30,420),(546,2454,200),(-420,-840,120))],0); mr=dist([(dens(r_['p'],12),0) for r_ in roads0 if r_['c'] in('secondary','unclassified','track') and r_['p'][:,1].max()>-500],320)
 gi2=lambda A:A[np.clip(((zz-Z0)/C).round().astype(int),0,N-1),np.clip(((xx-X0)/C).round().astype(int),0,N-1)]; keepP=np.maximum(1-smooth(0,380,core),.26*(1-smooth(20,300,gi2(mr)))); m=rng.random(len(xx))<keepP; xx,zz=xx[m],zz[m]
 g2=lambda A:A[np.clip(((zz-Z0)/C).round().astype(int),0,N-1),np.clip(((xx-X0)/C).round().astype(int),0,N-1)]
 from scipy.spatial import cKDTree
-b4,b8=bl('sum_B04',xx,zz),bl('sum_B08',xx,zz); nd4=(b8-b4)/(b8+b4+1); wood=(1-smooth(330,600,b4))*smooth(.58,.74,nd4); rv_=np.abs(g2(riverD)); cd_=cKDTree(np.array([p.centroid.coords[0] for _,p in keep])).query(np.c_[xx,zz])[0]; vil=np.hypot(xx-10,zz-20)<330
+b4,b8=bl('sum_B04',xx,zz),bl('sum_B08',xx,zz); nd4=(b8-b4)/(b8+b4+1); wood=(1-smooth(330,600,b4))*smooth(.58,.74,nd4); rv_=np.abs(g2(riverD)); cd_=cKDTree(np.array([p.centroid.coords[0] for _,p in keep0])).query(np.c_[xx,zz])[0]; vil=np.hypot(xx-10,zz-20)<330
 wood=np.maximum(wood,np.where(vil&(rv_<26),.62,0)); wood=np.maximum(wood,np.where(vil&(cd_<34),.20,0)); wood=np.where((np.hypot(xx-2,zz-14)<17),0,wood)   # photographs: willows and walnuts along both banks, trees between the houses
 m=rng.random(len(xx))<wood*.9; xx,zz,b8,wood=xx[m],zz[m],b8[m],wood[m]
-ok=(g2(np.minimum(np.minimum(asph,cob),dirt))>1.5)&(g2(riverD)>.8)&(g2(streamD)>.5)&((g2(riverD)>4)|(np.abs(g2(riverD))>1.4)); hit=np.unique(tr.query([Point(a,b) for a,b in zip(xx,zz)],predicate='intersects')[0]); ok[hit]=False
+ok=(g2(edge0)>1.5)&(g2(riverD)>.8)&(g2(streamD)>.5)&((g2(riverD)>4)|(np.abs(g2(riverD))>1.4)); hit=np.unique(tr.query([Point(a,b) for a,b in zip(xx,zz)],predicate='intersects')[0]); ok[hit]=False
 from scipy.spatial import cKDTree
-d0,_=cKDTree(np.c_[x,z]).query(np.c_[xx,zz]); ok&=(d0>3.1)&(np.hypot(xx-388,zz-564)>34)&(np.hypot(xx+274,zz-505)>16); cl=cKDTree(np.array([p.centroid.coords[0] for _,p in keep])).query(np.c_[xx,zz])[0]; xx,zz,b8,cl,wood=[a[ok] for a in(xx,zz,b8,cl,wood)]
+d0,_=cKDTree(np.c_[x,z]).query(np.c_[xx,zz]); ok&=(d0>3.1)&(np.hypot(xx-388,zz-564)>34)&(np.hypot(xx+274,zz-505)>16); cl=cKDTree(np.array([p.centroid.coords[0] for _,p in keep0])).query(np.c_[xx,zz])[0]; xx,zz,b8,cl,wood=[a[ok] for a in(xx,zz,b8,cl,wood)]
 wn=(lambda i,r_:(i-r_)/(i+r_+1))(bl('win_B08',xx,zz),bl('win_B04',xx,zz)); low_=(np.abs(g2(riverD))<45)|(cl<45); br=(rng.random(len(xx))<np.where(low_,.86,np.where((b8>3500)|(wn<.45),.75,.10)))
 hh=np.where(br,rng.uniform(6,12.5,len(xx)),rng.uniform(11,20,len(xx))); hh=np.where(cl<22,np.minimum(hh,rng.uniform(4.5,9,len(xx))),hh); print('infill',len(xx),'broadleaf',int(br.sum()))
 x=np.r_[x,xx]; z=np.r_[z,zz]; h=np.r_[h,hh]; ty=np.r_[ty,br.astype(int)]
+hit=np.unique(STRtree([p.buffer(1.6) for _,p in keep]).query([Point(a,b) for a,b in zip(x,z)],predicate='intersects')[0]); q=gi(np.where(np.abs(edge0-edge1)>.05,edge1,9))>1; q[hit]=False; x,z,h,ty=x[q],z[q],h[q],ty[q]; print('trees under corrected roofs and lanes',int((~q).sum()))
 ci=np.clip(((x-X0)//128).astype(int),0,31); cj=np.clip(((z-Z0)//128).astype(int),0,31); c=cj*32+ci; o=np.argsort(c,kind='stable')
 cnt=np.bincount(c,minlength=1024); dx=((x-X0)%128*2); dz=((z-Z0)%128*2)
 M=len(o); W_=512; rows=math.ceil(M/W_); pad=lambda a:np.r_[a,np.zeros(rows*W_-M)].reshape(rows,W_)
