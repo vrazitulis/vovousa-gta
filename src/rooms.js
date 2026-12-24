@@ -6,9 +6,10 @@ import { houses } from './village.js';
 import { G, P } from './game.js';
 import { post } from './gfx.js';
 import { S, tone, noise, quiet } from './audio.js';
-import { ui, bark } from './ui.js';
+import { ui, bark, dev } from './ui.js';
 import { hotel, roomAt } from './hotel.js';
-import { layout, build, title } from './plans.js';
+import { USES, moveIn, moveOut, living, vacate, isLodger } from './homelife.js';
+import { layout, build, title, glow } from './plans.js';
 
 let scene, cam, lamps, cur = null, live = null, trans = null, native = null; const kept = [], puts = new Map(), locks = new Map();
 const R = .34;
@@ -20,7 +21,9 @@ let special = null;
 /** The map calls most things a house, so a few places are known by where they stand. */
 const PLACES = [[37, -97, 'school'], [-43, 72, 'church']];
 function kinds() { if (special) return special; special = new Map(); const set = (b, k) => b && special.set(b, k), near = (x, z) => houses.filter(h => h.k === 'house' && Math.hypot(h.cx - x, h.cz - z) < 9).sort((a, b) => Math.hypot(a.cx - x, a.cz - z) - Math.hypot(b.cx - x, b.cz - z))[0]; set(nearest(48, -8), 'kafeneio'); set(nearest(-120, 40), 'clinic'); for (const [x, z, k] of PLACES) set(near(x, z), k); for (const h of houses) if (HOTEL(h)) set(h, 'hotel'); return special; }
-export const kind = b => (b.k !== 'house' && b.k !== 'shed' && b.k) || kinds().get(b) || b.k;
+/** Somebody lives there (home), they are out (away), or nobody has for thirty years (ruin). */
+export const life = b => { const k = kind(b); if (k !== 'house') return k === 'shed' ? 'away' : 'home'; const q = rng((b.s ^ 0x2f6b) >>> 0)(); return q < .5 ? 'home' : q < .88 ? 'away' : 'ruin'; };
+export const kind = b => (b.k !== 'house' && b.k !== 'shed' && b.k) || (b.look && b.look.build && b.look.build.name === 'school' && 'school') || kinds().get(b) || b.k;
 /** The two rooms of the guesthouse that stand open to the courtyard; nothing is generated for them. */
 const natives = () => { if (native) return native; native = new Map(); for (const r of W.rooms || []) { const b = houses.filter(HOTEL).sort((a, c) => Math.hypot(a.cx - r.c[0], a.cz - r.c[1]) - Math.hypot(c.cx - r.c[0], c.cz - r.c[1]))[0]; if (b) native.set(b, r); } return native; };
 const can = b => !HOTEL(b) || natives().has(b);
@@ -47,7 +50,7 @@ function hall(L, m) {
 }
 export function plan(b) {
   if (b.plan) return b.plan; const w = way(b), k = kind(b), L = poly(b, w), p = { b, kind: k, w, L, y: b.y, th: w.yaw, r: rng((b.s ^ 0x5bd1e995) >>> 0), spots: {} }; p.box = hall(L, k === 'shed' ? .2 : k === 'church' ? .5 : .34); p.rad = Math.max(...L.map(q => Math.hypot(...q))) + 1;
-  p.out = (u, v) => { const x = w.wx + u * w.nz + v * w.nx, z = w.wz - u * w.nx + v * w.nz; return [x, z]; }; p.H = Math.max(2.3, Math.min(2.6, b.top - b.y - .25)); let best = null; for (let i = 0; i < 16; i++) { Object.assign(p, { try: i, rooms: [], areas: [], solids: [], items: [], uses: [], spots: {}, want: {}, loose: [] }); layout(p); reach(p); if (!(p.want.table && p.want.chest && p.want.bed && p.want.hearth)) p.worst += 20; if (!best || p.worst < best.worst) best = { ...p }; if (p.worst < .75) break; } return b.plan = best;
+  p.out = (u, v) => { const x = w.wx + u * w.nz + v * w.nx, z = w.wz - u * w.nx + v * w.nz; return [x, z]; }; const wide = Math.min(p.box.x1 - p.box.x0, p.box.z1 - p.box.z0); p.H = k === 'church' ? 4.7 : k === 'chapel' ? 3.3 : k === 'museum' ? 2.9 : k === 'refuge' ? 2.75 : k === 'school' ? 2.95 : clamp(b.top - b.y - .25, 2.35, 2.55 + ((b.s >>> 3) % 3) * .05); p.life = life(b); p.saint = b.cz < -500 ? 7 : b.cz > 0 ? 6 : 4; let best = null; for (let i = 0; i < 16; i++) { Object.assign(p, { try: i, rooms: [], areas: [], solids: [], items: [], uses: [], spots: {}, want: {}, loose: [] }); layout(p); reach(p); if (!(p.want.table && p.want.chest && p.want.bed && p.want.hearth)) p.worst += 20; if (!best || p.worst < best.worst) best = { ...p }; if (p.worst < .75) break; } return b.plan = best;
 }
 /** Flood fill from the door, so that no piece of furniture ever cuts off a standing place. */
 function reach(p) {
@@ -85,15 +88,15 @@ class Place {
 const both = o => o.traverse(q => q.layers.enable(1)), only0 = o => o.traverse(q => q.layers.set(0));
 const show = (it, on) => { if (it.g) { it.hidden = !on; it.g.visible = on; if (on) both(it.g); } else { it.visible = on; if (on) both(it); } };
 function open(b) {
-  let k = kept.find(q => q.b === b); if (!k) { const p = plan(b), g = build(p); g.position.set(p.w.wx, p.y, p.w.wz); g.rotation.y = p.th; g.updateMatrixWorld(true); g.traverse(q => q.layers.set(1)); scene.add(g); kept.unshift(k = { b, p, g, at: new Place(p) }); while (kept.length > 2) close(kept.pop()); } else { kept.splice(kept.indexOf(k), 1); kept.unshift(k); } k.g.visible = true; return k;
+  let k = kept.find(q => q.b === b); if (!k) { const p = plan(b), g = build(p, dev.touch); g.position.set(p.w.wx, p.y, p.w.wz); g.rotation.y = p.th; g.updateMatrixWorld(true); g.traverse(q => q.layers.set(1)); scene.add(g); kept.unshift(k = { b, p, g, at: new Place(p) }); while (kept.length > 2) close(kept.pop()); } else { kept.splice(kept.indexOf(k), 1); kept.unshift(k); } k.g.visible = true; return k;
 }
 function close(k) { scene.remove(k.g); k.g.userData.dispose(); }
 function into(b) {
   const n = natives().get(b); if (n) { const s = spot(b, 'door'); Object.assign(P, { x: s.x, z: s.z, y: s.y, yaw: s.yaw, vx: 0, vz: 0, vy: 0, swim: false, ground: true }); G.cam.yaw = s.yaw; G.snap = 1; watch(); return; }
   live = open(b); W.room = live.at; G.room = b; const s = live.p.spots.door; Object.assign(P, { x: s.x, z: s.z, y: s.y, yaw: s.yaw, vx: 0, vz: 0, vy: 0, swim: false, ground: true, speed: 0 }); G.cam.yaw = s.yaw; G.cam.pitch = .16; G.cam.first = 0; G.snap = 1; cam.layers.set(1); both(G.hero); mood(); if (!cur) { cur = b; arrive(b); }
 }
-function arrive(b) { for (const [it, q] of puts) if (q === b) show(it, true); const t = title(b, kind(b)); if (t && !natives().has(b)) ui.zone(t[0], t[1]); for (const f of rooms.onEnter) f(b); }
-function depart() { const b = cur; cur = null; for (const [it, q] of puts) if (q === b) show(it, false); for (const f of rooms.onLeave) f(b); }
+function arrive(b) { let n = 0; for (const [it, q] of puts) if (q === b) { show(it, true); n++; } if (live) moveIn(b, live, rooms, n); const t = title(b, kind(b)); if (t && !natives().has(b)) ui.zone(t[0], t[1]); for (const f of rooms.onEnter) f(b); }
+function depart() { const b = cur; cur = null; moveOut(); for (const [it, q] of puts) if (q === b) show(it, false); for (const f of rooms.onLeave) f(b); }
 /** Drops the interior without moving anybody: used by leave() and when a mission or an arrest carries the player off. */
 function drop() { if (live) { live.g.visible = false; live = null; } W.room = null; G.room = null; cam.layers.set(0); G.snap = 1; calm(); if (cur) depart(); }
 function outside(b) { const w = way(b); drop(); Object.assign(P, { x: w.x, z: w.z, y: groundAt(w.x, w.z, w.y + .5), yaw: w.yaw, vx: 0, vz: 0, vy: 0, ground: true }); G.cam.yaw = w.yaw; G.cam.pitch = .18; }
@@ -110,7 +113,7 @@ function mood() { const s = sky.sun.shadow.camera; if (!was) was = { span: [s.le
 function calm() { if (!was) return; const s = sky.sun.shadow.camera;[s.left, s.right, s.top, s.bottom] = was.span; s.updateProjectionMatrix(); lamps.forEach((l, i) => { l.position.copy(was.l[i][0]); l.color.copy(was.l[i][1]); l.distance = was.l[i][2]; l.decay = was.l[i][3]; }); scene.environmentIntensity = was.env; scene.fog.density = was.fog; was = null; }
 function light() {
   const p = live.p, n = sky.night, w = p.w, u = live.g.userData, t = G.time; const L = u.lights, put = (l, q) => { const [x, z] = p.out(q[0], q[2]); l.position.set(x, p.y + q[1], z); }; sky.sun.target.position.set(...p.out((p.box.x0 + p.box.x1) / 2, (p.box.z0 + p.box.z1) / 2).flatMap((q, i) => i ? [p.y, q] : [q])); sky.sun.position.copy(sky.sun.target.position); sky.sun.position.x += w.nx * 30 + w.nz * 40; sky.sun.position.z += w.nz * 30 - w.nx * 40; sky.sun.position.y += 160; sky.sun.color.copy(DAY).lerp(WARM, n); sky.sun.intensity = lerp(1.0, .55, n); sky.hemi.color.copy(DAY).lerp(WARM, .25 + n * .6); sky.hemi.groundColor.set('#6d5a45'); sky.hemi.intensity = lerp(1.35, .5, n); post.exposure = 1; post.sunC.setScalar(0);
-  const f = 1 + Math.sin(t * 11) * .07 + Math.sin(t * 23.7) * .06; put(lamps[0], L[0]); lamps[0].color.set(L[0][4] || '#ff9a4a'); lamps[0].intensity = L[0][3] * f; lamps[0].decay = lamps[1].decay = 1.6; put(lamps[1], L[1]); lamps[1].color.set(L[1][4] || '#ffd9a0'); lamps[1].intensity = L[1][3] * (L[1][5] ? 1 : lerp(.35, 1, n)); u.light && u.light(n, t);
+  const f = 1 + Math.sin(t * 11) * .07 + Math.sin(t * 23.7) * .06; put(lamps[0], L[0]); lamps[0].color.set(L[0][4] || '#ff9a4a'); lamps[0].intensity = u.fire || !u.setFire || L[0][4] === '#ffb45a' ? L[0][3] * f : 0; lamps[0].decay = lamps[1].decay = 1.6; put(lamps[1], L[1]); lamps[1].color.set(L[1][4] || '#ffd9a0'); lamps[1].intensity = L[1][3] * (L[1][5] ? 1 : lerp(.35, 1, n)); glow(n, t);
 }
 
 // ---------- what the rest of the game calls ----------
@@ -122,7 +125,7 @@ const grid = new Map(); let built = 0;
 /** Doors by 16 m cell, so looking for one costs next to nothing. */
 function doors(x, z) { if (built !== houses.length) { grid.clear(); built = houses.length; for (const b of houses) { if (!can(b) || natives().has(b)) continue; const w = way(b), k = Math.floor(w.x / 16) * 9973 + Math.floor(w.z / 16); (grid.get(k) || grid.set(k, []).get(k)).push(b); } } let best = null, bd = 9; const i = Math.floor(x / 16), j = Math.floor(z / 16); for (let a = i - 1; a <= i + 1; a++) for (let c = j - 1; c <= j + 1; c++) { const l = grid.get(a * 9973 + c); if (l) for (const b of l) { const d = atDoor(b); if (d < bd) { bd = d; best = b; } } } return bd < 9 ? [best, bd] : null; }
 export const rooms = {
-  onEnter: [], onLeave: [], kind, spot, plan, get cur() { return cur; }, get busy() { return !!trans; },
+  onEnter: [], onLeave: [], kind, life, spot, plan, get cur() { return cur; }, get busy() { return !!trans; },
   /** The outside of the front door: {x, z, y, yaw, nx, nz}. */
   door: b => way(b),
   near() { if (cur || P.veh || P.swim) return null; const d = doors(P.x, P.z); return d && d[0]; },
@@ -132,12 +135,12 @@ export const rooms = {
   async leave() { if (!cur) return false; const b = cur; if (natives().has(b)) return through(() => { const w = b.door; Object.assign(P, { x: w.x, z: w.z, y: groundAt(w.x, w.z, w.y + .5), vx: 0, vz: 0 }); G.snap = 1; watch(); }); return through(() => outside(b)); },
   lock(b, msg) { msg ? locks.set(b, msg) : locks.delete(b); }, locked: b => locks.get(b) || null,
   /** Puts a villager or a model into a building; it only shows while the player is in there. */
-  put(it, b, s = 'middle') { const q = typeof s === 'string' ? spot(b, s) : s; it.room = natives().has(b) ? null : b; puts.set(it, b); if (it.g) { Object.assign(it, { x: q.x, z: q.z, y: q.y ?? spot(b, 'door').y, vx: 0, vz: 0 }); if (q.yaw !== undefined) it.yaw = q.yaw; if (it.home) Object.assign(it.home, { x: it.x, z: it.z, yaw: it.yaw }); it.g.position.set(it.x, it.y, it.z); it.g.rotation.y = it.yaw || 0; } else { it.position.set(q.x, q.y ?? spot(b, 'door').y, q.z); if (q.yaw !== undefined) it.rotation.y = q.yaw; if (!it.parent) scene.add(it); } show(it, cur === b); return it; },
+  put(it, b, s = 'middle') { if (!isLodger(it)) vacate(b); const q = typeof s === 'string' ? spot(b, s) : s; it.room = natives().has(b) ? null : b; puts.set(it, b); if (it.g) { Object.assign(it, { x: q.x, z: q.z, y: q.y ?? spot(b, 'door').y, vx: 0, vz: 0 }); if (q.yaw !== undefined) it.yaw = q.yaw; if (it.home) Object.assign(it.home, { x: it.x, z: it.z, yaw: it.yaw }); it.g.position.set(it.x, it.y, it.z); it.g.rotation.y = it.yaw || 0; } else { it.position.set(q.x, q.y ?? spot(b, 'door').y, q.z); if (q.yaw !== undefined) it.rotation.y = q.yaw; if (!it.parent) scene.add(it); } show(it, cur === b); return it; },
   /** Takes it out again. A villager stays at the same coordinates until you move him; a model leaves the scene. */
   take(it) { if (!puts.delete(it)) return it; it.room = null; if (it.g) { it.hidden = false; only0(it.g); } else { only0(it); it.visible = true; scene.remove(it); } return it; },
   /** What E would do here, if anything nearer than d metres: { d, text, run }. */
-  offer(d = 9) { if (trans || P.veh || P.swim) return null; if (live) { const w = way(cur), p = live.p, u = live.at.u(P.x, P.z), v = live.at.v(P.x, P.z), e = Math.hypot(u - p.door[0], v - p.door[1] - .5); let b = e < 1.15 ? { d: e, text: 'E — go outside', run: () => rooms.leave() } : null; for (const q of p.uses) { const l = Math.min(Math.hypot(u - q.at[0], v - q.at[1]), Math.hypot(u - q.x, v - q.z)); if (l < (q.r || .9) && l < (b ? b.d : 9)) { const t = q.text(); if (t) b = { d: l, text: 'E — ' + t, run: () => q.run(live) }; } } return b && b.d < d ? b : null; } if (cur) return null; const n = doors(P.x, P.z); return n && n[1] < d ? { d: n[1], text: locks.has(n[0]) ? 'E — try the door' : 'E — go inside', run: () => rooms.enter(n[0]) } : null; },
+  offer(d = 9) { if (trans || P.veh || P.swim) return null; if (live) { const w = way(cur), p = live.p, u = live.at.u(P.x, P.z), v = live.at.v(P.x, P.z), e = Math.hypot(u - p.door[0], v - p.door[1] - .5); let b = e < 1.15 ? { d: e, text: 'E — go outside', run: () => rooms.leave() } : null; for (const q of p.uses) { const l = Math.min(Math.hypot(u - q.at[0], v - q.at[1]), Math.hypot(u - q.x, v - q.z)); if (l < (q.r || .9) && l < (b ? b.d : 9)) { const w = USES[q.k], t = w && w.text(q); if (t) b = { d: l, text: 'E — ' + t, run: () => w.run(q) }; } } return b && b.d < d ? b : null; } if (cur) return null; const n = doors(P.x, P.z); return n && n[1] < d ? { d: n[1], text: locks.has(n[0]) ? 'E — try the door' : 'E — go inside', run: () => rooms.enter(n[0]) } : null; },
   init(o) { ({ scene, cam, lamps } = o); },
-  update(dt) { passing(dt); watch(); if (!live) return; if (P.veh || !live.at.has(P.x, P.z)) { drop(); return; } const top = live.p.y + (live.p.areas[0].top || live.p.H) - 1.84; if (P.y > top && P.vy > 0) { P.y = top; P.vy = 0; } light(); live.g.userData.tick && live.g.userData.tick(dt, live); },
+  update(dt) { passing(dt); watch(); if (!live) return; if (P.veh || !live.at.has(P.x, P.z)) { drop(); return; } const top = live.p.y + (live.p.areas[0].top || live.p.H) - 1.84; if (P.y > top && P.vy > 0) { P.y = top; P.vy = 0; } light(); living(dt, live); },
   stats: () => ({ kept: kept.length }),
 };
