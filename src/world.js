@@ -17,19 +17,21 @@ export async function loadWorld(prog) {
   W.H = H; stampWater(); stampRoads(); buildGraph();
 }
 export function heightAt(x, z) {
+  if (W.room && W.room.has(x, z)) return W.room.y; // the floor of the building the player is in (rooms.js)
   const u = clamp((x - B.x0) / C, 0, N - 1.001), v = clamp((z - B.z0) / C, 0, N - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i;
   return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + N] * (1 - a) + H[k + N + 1] * a) * b;
 }
-export function normalAt(x, z, o = new THREE.Vector3(), e = 1.5) { return o.set(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize(); }
+export function normalAt(x, z, o = new THREE.Vector3(), e = 1.5) { if (W.room && W.room.has(x, z)) return o.set(0, 1, 0); return o.set(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize(); }
 /** Ground including bridge decks reachable from height y. */
 export function groundAt(x, z, y = 1e9) {
+  if (W.room && W.room.has(x, z)) return W.room.ground(x, z, y);
   let g = heightAt(x, z);
   for (const d of W.decks) { const h = d.at(x, z); if (h !== null && h > g && y > h - 1.3) g = h; } return g;
 }
-export function waterAt(x, z) { const i = Math.round((x - B.x0) / WC), j = Math.round((z - B.z0) / WC); return i < 0 || j < 0 || i >= WN || j >= WN ? -1e9 : waterY[j * WN + i]; }
+export function waterAt(x, z) { if (W.room && W.room.has(x, z)) return -1e9; const i = Math.round((x - B.x0) / WC), j = Math.round((z - B.z0) / WC); return i < 0 || j < 0 || i >= WN || j >= WN ? -1e9 : waterY[j * WN + i]; }
 export function flowAt(x, z) { const i = clamp(Math.round((x - B.x0) / WC), 0, WN - 1), j = clamp(Math.round((z - B.z0) / WC), 0, WN - 1), k = j * WN + i; return [flowX[k], flowZ[k]]; }
 /** 0 grass 1 asphalt 2 cobble 3 dirt */
-export function surfAt(x, z) { const i = Math.round((x - B.x0) / C), j = Math.round((z - B.z0) / C); return i < 0 || j < 0 || i >= N || j >= N ? 0 : surf[j * N + i]; }
+export function surfAt(x, z) { if (W.room && W.room.has(x, z)) return 1; const i = Math.round((x - B.x0) / C), j = Math.round((z - B.z0) / C); return i < 0 || j < 0 || i >= N || j >= N ? 0 : surf[j * N + i]; }
 function stampWater() {
   waterY = new Float32Array(WN * WN).fill(-1e9); flowX = new Float32Array(WN * WN); flowZ = new Float32Array(WN * WN); const r = W.j.river, best = new Float32Array(WN * WN).fill(1e9);
   for (let k = 0; k < r.p.length - 1; k++) { const [x, z] = r.p[k], [x2, z2] = r.p[k + 1], l = Math.hypot(x2 - x, z2 - z) || 1, R = r.w[k] + 5;
@@ -76,6 +78,7 @@ export function addCircle(x, z, r, top = 1e9) { const c = { x, z, r, top }, k = 
 const hitN = { x: 0, z: 0, hit: false };
 /** Pushes a circle out of buildings, trees, props and railings. Mutates p; returns contact normal info. */
 export function collide(p, r, y = p.y) {
+  if (W.room && W.room.has(p.x, p.z)) return W.room.collide(p, r, y);
   hitN.hit = false; const ci = Math.floor((p.x - B.x0) / CELL), cj = Math.floor((p.z - B.z0) / CELL);
   for (const c of W.colliders.get(key(ci, cj)) || []) { if (y > c.top) continue; const P = c.P; let bd = 1e9, bx = 0, bz = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ax = P[j][0], az = P[j][1], dx = P[i][0] - ax, dz = P[i][1] - az, t = clamp(((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), qx = ax + dx * t, qz = az + dz * t, d = Math.hypot(p.x - qx, p.z - qz); if (d < bd) { bd = d; bx = qx; bz = qz; } }
     const ins = inPoly(P, p.x, p.z); if (ins || bd < r) { let nx = p.x - bx, nz = p.z - bz; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; if (ins) { nx = -nx; nz = -nz; } p.x = bx + nx * r; p.z = bz + nz * r; hitN.x = nx; hitN.z = nz; hitN.hit = true; } }
