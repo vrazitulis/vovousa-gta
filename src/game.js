@@ -9,6 +9,8 @@ import { ui, bark, talking } from './ui.js';
 
 export const G = { npcs: [], byId: {}, vehicles: [], beasts: [], items: [], blips: [], heat: 0, heatT: 0, money: 0, done: new Set(), mush: new Set(), way: null, gps: null, cine: null, time: 0, keys: {}, weapon: 0, weapons: ['fists'], mission: null, stats: { slaps: 0, stolen: 0, km: 0 }, touch: { x: 0, y: 0, gas: 0, rev: 0 }, cam: { yaw: 0, pitch: .22, d: 5, idle: 9, first: 0 } };
 export const P = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, yaw: 0, hp: 100, veh: null, mode: 'idle', punch: 0, ground: true, swim: false, hurtT: 0, speed: 0 };
+/** Extra state to keep in the save file: persist.name = { get: () => json, set: json => {} }. */
+export const persist = {};
 export const V3 = () => new THREE.Vector3(); const T1 = V3(), T2 = V3(), Q1 = new THREE.Quaternion();
 
 // ---------- particles ----------

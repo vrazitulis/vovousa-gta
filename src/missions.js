@@ -148,6 +148,12 @@ async function dance(sq, y) {
   await until(() => { const h = lane.clientHeight - 58; for (const n of notes) { const d = n.b - G.beat; n.e.style.transform = `translateY(${h - d * h / 4.5}px)`; n.e.style.opacity = d < 4.6 && !n.d ? 1 : 0; if (!n.d && d < -.45) { n.d = 1; seen++; combo = 0; el('dmsg').textContent = pick(['…', 'Miss!', 'Χαμένο!']); } } el('dscore').textContent = seen ? Math.round(hit / seen * 100) + '% in step' : ''; G.cine = { p: [sq.x + Math.cos(G.time * .13) * 11, y + 3.6, sq.z + Math.sin(G.time * .13) * 11], t: [lerp(sq.x, P.x, .5), y + 1, lerp(sq.z, P.z, .5)], fov: 52, k: 3 }; P.yaw = Math.atan2(sq.x - P.x, sq.z - P.z); return G.beat > notes[notes.length - 1].b + 1; }); box.hidden = true; G.onKey = null; return hit / notes.length;
 }
 
+// ---------- mission packs ----------
+/** Everything a mission pack (missions_*.js) needs to write missions in the same style as the ones above. */
+export const kit = { C, say, me, ask, say2, cut, chk, until, wait, obj, fail, mark, go, near, timer, meter, temp, guard, car, four, herd, dance, focus, get scene() { return scene; }, get mission() { return G.mission; } };
+/** Radar letters by villager id, and callbacks run at the end of populate(). */
+export const LETTERS = { stergios: 'Σ', vasilo: 'Β', nakos: 'Ν', eleni: 'Ε', evlampia: 'Κ', mitros: 'Μ', aglaia: 'Α', dionysis: 'Δ', president: 'Π', morfo: 'Ξ', achilleas: 'Χ', papa: 'Ι' }, packs = { pop: [] };
+
 // ---------- runner ----------
 export const avail = m => !G.done.has(m.id) && (!m.need || m.need.every(k => G.done.has(k))) && (!m.needN || G.done.size >= m.needN);
 export function start(m) { if (G.mission) return; const c = G.mission = { m, meters: [], guards: [], temps: [], end: [], each: [], bonus: 0 }; targets = []; S.ui(); ui.zone(m.n, m.en); m.run().then(() => finish(c, true)).catch(e => { if (e instanceof Abort || e.message === 'abort') return finish(c, null, e.message); if (e.fail) return finish(c, false, e.message); console.error(e.stack || e); finish(c, false, 'Something went wrong in the village. Try again.'); }); }
@@ -165,6 +171,7 @@ export function populate(sc) {
   const looks = ['yiayia', 'old', 'man', 'woman', 'yiayia', 'old', 'kid', 'man', 'woman', 'wood', 'yiayia', 'tourist']; for (let i = 0; i < 24; i++) { const c = W.nodes.filter(n => Math.hypot(n.x - 50, n.z + 30) < 260 && n.e.some(e => e.c === 'residential')), n = pick(c), k = looks[i % looks.length]; new Npc(scene, { look: k, x: n.x, z: n.z, state: 'walk', over: k === 'woman' ? { top: pick(['#b34a5e', '#3f7f8c', '#c98a2e', '#6f8f4a']) } : k === 'man' ? { top: pick(['#6d7f58', '#8a5a3a', '#4f6f9a', '#a9a08a']) } : {} }); }
   for (let i = 0; i < 9; i++) { const a = i * 2.4; new Beast(scene, 'sheep', 440 + Math.cos(a) * 16, 600 + Math.sin(a) * 12); new Beast(scene, 'sheep', 90 + Math.cos(a) * 14, 330 + Math.sin(a) * 12); } for (const [x, z] of [[376, 550], [80, -40], [-90, 80], [534, 2430], [30, 360]]) { const p = free(x, z, .5); new Beast(scene, 'dog', p.x, p.z); }
   const wild = new Beast(scene, 'bear', -700, 1500); wild.ai = (q, dt, d) => { if (d < 28 && !P.veh) { q.go(P.x, P.z, 6.4, dt); if (d < 1.8 && !(q.cd > G.time)) { q.cd = G.time + 2; S.growl(); hurt(30, 'the actual bear'); } if (q.t < 0) { q.t = 3; S.growl(); } } else if (q.t < 0) { q.t = 6; const a = Math.random() * TAU; q.tx = q.x + Math.cos(a) * 20; q.tz = q.z + Math.sin(a) * 20; } else if (q.tx) q.go(q.tx, q.tz, .9, dt); };
+  for (const f of packs.pop) f({ scene, N, door, seat, sit, put });
 }
 const VR = t => t === 'donkey' || t === 'papaki' ? .9 : 2.2;
 // ---------- mushrooms ----------
