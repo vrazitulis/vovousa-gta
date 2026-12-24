@@ -10,6 +10,7 @@ import { ui, bark, dev } from './ui.js';
 import { hotel, roomAt } from './hotel.js';
 import { USES, moveIn, moveOut, living, vacate, isLodger } from './homelife.js';
 import { layout, build, title, glow } from './plans.js';
+import { paint } from './atlas.js';
 
 let scene, cam, lamps, cur = null, live = null, trans = null, native = null; const kept = [], puts = new Map(), locks = new Map();
 const R = .34;
@@ -17,7 +18,7 @@ const R = .34;
 // ---------- which building is what ----------
 const HOTEL = b => b.look && b.look.open;
 const nearest = (x, z) => houses.filter(h => h.door && h.k === 'house').sort((a, b) => Math.hypot(a.door.x - x, a.door.z - z) - Math.hypot(b.door.x - x, b.door.z - z))[0];
-let special = null;
+let special = null, painted = false, idle = 0;
 /** The map calls most things a house, so a few places are known by where they stand. */
 const PLACES = [[37, -97, 'school'], [-43, 72, 'church']];
 function kinds() { if (special) return special; special = new Map(); const set = (b, k) => b && special.set(b, k), near = (x, z) => houses.filter(h => h.k === 'house' && Math.hypot(h.cx - x, h.cz - z) < 9).sort((a, b) => Math.hypot(a.cx - x, a.cz - z) - Math.hypot(b.cx - x, b.cz - z))[0]; set(nearest(48, -8), 'kafeneio'); set(nearest(-120, 40), 'clinic'); for (const [x, z, k] of PLACES) set(near(x, z), k); for (const h of houses) if (HOTEL(h)) set(h, 'hotel'); return special; }
@@ -139,8 +140,8 @@ export const rooms = {
   /** Takes it out again. A villager stays at the same coordinates until you move him; a model leaves the scene. */
   take(it) { if (!puts.delete(it)) return it; it.room = null; if (it.g) { it.hidden = false; only0(it.g); } else { only0(it); it.visible = true; scene.remove(it); } return it; },
   /** What E would do here, if anything nearer than d metres: { d, text, run }. */
-  offer(d = 9) { if (trans || P.veh || P.swim) return null; if (live) { const w = way(cur), p = live.p, u = live.at.u(P.x, P.z), v = live.at.v(P.x, P.z), e = Math.hypot(u - p.door[0], v - p.door[1] - .5); let b = e < 1.15 ? { d: e, text: 'E — go outside', run: () => rooms.leave() } : null; for (const q of p.uses) { const l = Math.min(Math.hypot(u - q.at[0], v - q.at[1]), Math.hypot(u - q.x, v - q.z)); if (l < (q.r || .9) && l < (b ? b.d : 9)) { const w = USES[q.k], t = w && w.text(q); if (t) b = { d: l, text: 'E — ' + t, run: () => w.run(q) }; } } return b && b.d < d ? b : null; } if (cur) return null; const n = doors(P.x, P.z); return n && n[1] < d ? { d: n[1], text: locks.has(n[0]) ? 'E — try the door' : 'E — go inside', run: () => rooms.enter(n[0]) } : null; },
+  offer(d = 9) { if (trans || P.veh || P.swim) return null; if (live) { const w = way(cur), p = live.p, u = live.at.u(P.x, P.z), v = live.at.v(P.x, P.z), e = Math.hypot(u - p.door[0], v - p.door[1] - .5); let b = e < 1.75 ? { d: Math.max(0, e - .8), text: 'E — go outside', run: () => rooms.leave() } : null; for (const q of p.uses) { const l = Math.min(Math.hypot(u - q.at[0], v - q.at[1]), Math.hypot(u - q.x, v - q.z)); if (l < (q.r || .9) && l < (b ? b.d : 9) && !(e < 1)) { const w = USES[q.k], t = w && w.text(q); if (t) b = { d: l, text: 'E — ' + t, run: () => w.run(q) }; } } return b && b.d < d ? b : null; } if (cur) return null; const n = doors(P.x, P.z); return n && n[1] < d ? { d: n[1], text: locks.has(n[0]) ? 'E — try the door' : 'E — go inside', run: () => rooms.enter(n[0]) } : null; },
   init(o) { ({ scene, cam, lamps } = o); },
-  update(dt) { passing(dt); watch(); if (!live) return; if (P.veh || !live.at.has(P.x, P.z)) { drop(); return; } const top = live.p.y + (live.p.areas[0].top || live.p.H) - 1.84; if (P.y > top && P.vy > 0) { P.y = top; P.vy = 0; } light(); living(dt, live); },
+  update(dt) { passing(dt); watch(); if (!live) { if (!painted && !quiet.on && (idle += dt) > 4) painted = paint(2, dev.touch); return; } if (P.veh || !live.at.has(P.x, P.z)) { drop(); return; } const top = live.p.y + (live.p.areas[0].top || live.p.H) - 1.84; if (P.y > top && P.vy > 0) { P.y = top; P.vy = 0; } light(); living(dt, live); },
   stats: () => ({ kept: kept.length }),
 };
