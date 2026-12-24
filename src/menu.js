@@ -5,7 +5,7 @@ import { MISSIONS, CAST, LETTERS, avail } from './missions.js';
 import { ui, el, fmt, dev } from './ui.js';
 import { store, SLOTS, slot, saveSlot, dropSlot, freeSlot, slotsOk, snap, current, become, encode, decode, takeOver, reread, flush, clean, jobOf, jobAt } from './save.js';
 
-let api, stack = [], direct = false; const top = () => stack[stack.length - 1];
+let api, stack = [], direct = false, answer = null; const top = () => stack[stack.length - 1];
 /** Things to do that are not missions, besides G.jobs: { n, en, at() → {x, z} or null, state() → text, done() → bool }. */
 export const sideJobs = [{ n: 'ΤΑ ΜΑΝΙΤΑΡΙΑ', en: 'Twenty porcini', state: () => `${G.mush.size} of 20 found. They glow a little at dusk.`, done: () => G.mush.size >= 20 }];
 
@@ -15,9 +15,9 @@ function under(on) { if (api.running()) el('pause').hidden = !on; else el('menu'
 function show(id) { if (top()) el(top().id).hidden = true; else under(false); stack.push({ id, from: document.activeElement }); const e = el(id); e.hidden = false; e.scrollTop = 0; const f = e.querySelector('[data-back]'); f && f.focus({ preventScroll: true }); }
 /** One step back; out of the game's own shortcut (J) that means straight back to the village. */
 export function back() { const s = stack.pop(); if (!s) return; el(s.id).hidden = true; if (top()) el(top().id).hidden = false; else if (direct) { direct = false; api.pause(false); return; } else under(true); if (s.from && s.from.isConnected && s.from.focus) s.from.focus({ preventScroll: true }); }
-export function closeSheets() { for (const s of stack) el(s.id).hidden = true; stack = []; direct = false; }
+export function closeSheets() { for (const s of stack) el(s.id).hidden = true; stack = []; direct = false; answer = null; }
 /** A question with buttons; resolves to the index, or -1 for no. */
-let answer = null; const ask = (h, text, opts) => new Promise(res => { el('askh').textContent = h; el('askt').innerHTML = fmt(text); const O = el('asko'); O.innerHTML = ''; [...opts, 'Cancel'].forEach((o, i) => { if (!o) return; const b = document.createElement('button'); b.textContent = o; if (i === opts.length) b.dataset.back = 1; else if (i === opts.findIndex(q => q)) b.className = 'pri'; b.onclick = () => { answer = null; back(); res(i === opts.length ? -1 : i); }; O.append(b); }); answer = () => res(-1); show('ask'); });
+const ask = (h, text, opts) => new Promise(res => { el('askh').textContent = h; el('askt').innerHTML = fmt(text); const O = el('asko'); O.innerHTML = ''; [...opts, 'Cancel'].forEach((o, i) => { if (!o) return; const b = document.createElement('button'); b.textContent = o; if (i === opts.length) b.dataset.back = 1; else if (i === opts.findIndex(q => q)) b.className = 'pri'; b.onclick = () => { answer = null; back(); res(i === opts.length ? -1 : i); }; O.append(b); }); answer = () => res(-1); show('ask'); });
 /** Keys while a sheet or the pause menu is up. True means the game must not see the key. */
 export function menuKey(e) {
   const typing = e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName), sheet = top() ? el(top().id) : !el('pause').hidden ? el('pause') : !el('menu').hidden ? el('menu') : null; if (!sheet) return typing;

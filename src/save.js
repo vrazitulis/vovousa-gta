@@ -58,7 +58,7 @@ export const freeSlot = () => slotsOk() && SLOTS.find(i => !slot(i)) || 0;
 export { SLOTS };
 
 // ---------- taking the picture ----------
-let S0 = null, live = false, pre = null, extIn = {}, doneIn = []; G.play = 0; G.resume = null;
+let S0 = null, room = null, live = false, pre = null, extIn = {}, doneIn = []; G.play = 0; G.resume = null;
 const carAt = v => [r2(v.x), r2(v.y), r2(v.z), r2(v.yaw), Math.round(v.hp)];
 function look() {
   const v = P.veh, b = rooms && rooms.cur, ext = { ...extIn }; for (const k in persist) try { const j = persist[k].get(); if (j === undefined) delete ext[k]; else ext[k] = JSON.parse(JSON.stringify(j)); } catch (e) { console.error('save', k, e); }
@@ -105,14 +105,14 @@ export function restore() {
   const s = S0; if (!s) return; if (G.done.has('suv') && G.suv) { G.suv.locked = null; const d = G.byId.dionysis, a = free(66, 26, 2); putCar(G.suv, [a.x, 1e4, a.z, 0]); if (d) { const p = free(a.x + 3, a.z + 3, .6); Object.assign(d, { x: p.x, z: p.z, y: groundAt(p.x, p.z), home: { ...d.home, x: p.x, z: p.z } }); } }
   for (const [k, p] of Object.entries(s.cars)) if (['pickup', 'tractor', 'suv'].includes(k) && G[k] && (k !== 'suv' || !G.suv.locked)) putCar(G[k], p);
   if (s.p) { const q = safe(s.p, .3); Object.assign(P, q, { yaw: s.p[3] || 0 }); G.cam.yaw = P.yaw; } if (s.way) G.way = { x: s.way[0], z: s.way[2] }; G.heat = s.heat; const m = s.mid && jobOf(s.mid); if (m && avail(m)) G.resume = m.id;
-  if (s.in && rooms && rooms.find) { const b = rooms.find(s.in[0], s.in[2]), d = b && b.door; if (d) { const q = safe([d.x + (d.nx || 0), 1e4, d.z + (d.nz || 0)], .35); Object.assign(P, q); S0.room = b; } else if (b) Object.assign(P, safe([P.x, 1e4, P.z], .35)); }
+  if (s.in && rooms && rooms.find) { const b = rooms.find(s.in[0], s.in[2]), d = b && b.door; if (d) { const q = safe([d.x + (d.nx || 0), 1e4, d.z + (d.nz || 0)], .35); Object.assign(P, q); room = b; } else if (b) Object.assign(P, safe([P.x, 1e4, P.z], .35)); }
   for (const k in persist) if (k in s.ext) try { persist[k].set(s.ext[k]); } catch (e) { console.error('load', k, e); }
 }
 /** When the player presses Continue or Play. */
 export function begin() {
   live = true; shown = performance.now(); from = G.play; const s = S0; sky.t = s ? s.t : 9; if (!s) { flush(); return; }
   if (s.veh) { let v = typeof s.veh === 'string' ? ['pickup', 'tractor', 'suv'].includes(s.veh) && G[s.veh] : null; if (!v && s.veh.t && s.veh.t !== 'police') { const q = s.veh; v = G.vehicles.find(c => c.type === q.t && (c.col || '') === q.c && (c.owner || '') === q.o && !c.driver && !c.locked && !c.noExit); if (!v) { v = new Vehicle(G.scene, q.t, q.p[0], q.p[2], q.p[3], q.c || undefined); if (q.o) v.owner = q.o; G.vehicles.push(v); } putCar(v, q.p); } if (v && !v.locked && v.hp > 0) { v.known = 1; enterVeh(v); Object.assign(P, { x: v.x, y: v.y, z: v.z, yaw: v.yaw }); G.cam.yaw = v.yaw; } }
-  else if (s.room) Promise.resolve(rooms.enter(s.room)).catch(e => console.error(e)); was = { v: P.veh, r: rooms && rooms.cur || null, m: false }; S0 = { ...s, room: null };
+  else if (room) Promise.resolve(rooms.enter(room)).catch(e => console.error(e)); was = { v: P.veh, r: rooms && rooms.cur || null, m: false };
   const m = G.resume && jobOf(G.resume), n = m && jobAt(m); if (n && dist2(n, P) > 12) G.way = { x: n.x, z: n.z }; flush();
 }
 /** Another tab has saved since this page was loaded. */
