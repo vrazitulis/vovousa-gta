@@ -14,8 +14,8 @@ export async function loadWorld(prog) {
   Object.assign(W, { j: wj, trees: tp, maskA: mA, maskB: mB, sat, satf, farP: fp }); N = wj.n; C = wj.c;
   H = new Float32Array(N * N); const q = new Int32Array(N * N), d = hp.d, M = N * N;
   for (let j = 0; j < N; j++) { let row = 0; for (let i = 0; i < N; i++) { const k = j * N + i, z = d[k] + d[k + M] * 256; row += z & 1 ? -(z + 1) / 2 : z / 2; q[k] = row + (j ? q[k - N] : 0); H[k] = wj.h0 + q[k] * wj.hq; } }
-  // yards that the elevation model turns into slopes: [x0, z0, x1, z1, height, soft edge west, east, north, south]. St George, its east bank, St Athanasios, the terrace by its tower
-  W.pads = [[54, -110, 79.9, -88, 987.3, 3, 4, 5, 2], [80, -99, 83, -94, 988.5, 1, 4, 3, 1], [-54, 66, -34, 82, 980.05, 4, 3, 3, 4], [-36, 61, -26, 79, 979.6, 3, .1, 3, 3]];
+  // yards that the elevation model turns into slopes: [x0, z0, x1, z1, height, soft edge west, east, north, south]. St George, its east bank, the school yard, St Athanasios, the terrace by its tower
+  W.pads = [[54, -110, 79.9, -88, 987.3, 3, 4, 5, 2], [80, -99, 83, -94, 988.5, 1, 4, 3, 1], [29, -91, 51, -86.6, 987.3, 1, 1, 1, 1], [-54, 66, -34, 82, 980.05, 4, 3, 3, 4], [-36, 58, -28, 79, 979.6, 3, .1, 3, 3]];
   for (const [x0, z0, x1, z1, y, bw, be, bn, bs] of W.pads) for (let j = Math.ceil((z0 - bn - B.z0) / C); B.z0 + j * C <= z1 + bs; j++) for (let i = Math.ceil((x0 - bw - B.x0) / C); B.x0 + i * C <= x1 + be; i++) { const x = B.x0 + i * C, z = B.z0 + j * C, d = Math.max((x0 - x) / bw, (x - x1) / be, (z0 - z) / bn, (z - z1) / bs, 0), k = 1 - d * d * (3 - 2 * d), q = j * N + i; if (d < 1) H[q] += (y - H[q]) * k; }
   for (const r of wj.roads) for (const p of r.p) if (p[0] > 56 && p[0] < 76 && Math.abs(p[1] + 88.5) < 1.2) p[1] = -94.2; // round the plane tree in the yard of St George
   W.H = H; stampWater(); stampRoads(); buildGraph();
