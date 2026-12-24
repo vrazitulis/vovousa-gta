@@ -23,7 +23,9 @@ Then go to <http://localhost:8000>. It needs WebGL 2. Opening `index.html` strai
 | R · H · V · M | radio · horn · view · map |
 | Esc | pause |
 
-Phones and tablets get touch controls. Progress is saved in the browser after each mission.
+**On a phone or tablet:** the left thumb walks or steers, and pushing the stick to its edge runs. The right thumb looks around. The buttons change with what you are doing: Talk, Get in, Jump and Slap on foot, pedals, handbrake, horn and radio in a vehicle. Tap the radar for the map (pinch to zoom) and the weapon name to switch weapons. The game follows whichever input you used last, so a tablet with a keyboard works too.
+
+Progress is saved in the browser after each mission.
 
 ## What is real and what is not
 
@@ -61,5 +63,6 @@ python3 tools/bake.py <vectors_dir> <rasters_dir> data
 - `src/actors.js`: people, animals, vehicles and their physics
 - `src/game.js`: player, villagers, police, traffic, camera
 - `src/missions.js`: cast, dialogue and missions
+- `src/touch.js`: touch controls
 - `src/ui.js`, `src/audio.js`, `src/main.js`: interface, synthesised sound and radio, start-up and input
 - `tests/bots.js`: bots that play each mission. Load it into the page, then run `await bots.run('pita', true)`.
