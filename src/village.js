@@ -1,5 +1,5 @@
 // Houses extruded from the real footprints, landmarks, props, and the forest from the 1 m canopy model.
-import { THREE, clamp, lerp, MB, VMAT, canvasTex, rng, hash2, pick, TAU } from './util.js';
+import { THREE, clamp, lerp, MB, Batch, VMAT, canvasTex, rng, hash2, pick, TAU } from './util.js';
 import { T, pbr, std } from './gfx.js';
 export { buildTrees, updateTrees, collideTrees, buildGrass, updateGrass } from './flora.js';
 import { W, B, heightAt, addPoly, addCircle, waterAt, surfAt, normalAt, inPoly, free } from './world.js';
@@ -14,8 +14,9 @@ export function signAt(scene, lines, x, y, z, ry, w, h, bg, fg) { const m = new 
 
 // ---------- houses ----------
 const buckets = new Map(), fine = []; // materials starting with ~ hold small detail that is only drawn close up
-const bk = (x, z, m) => { const f = m[0] === '~', S = f ? 64 : 256, k = Math.floor(x / S) + ',' + Math.floor(z / S) + ',' + m; let b = buckets.get(k); if (!b) buckets.set(k, b = { m: f ? m.slice(1) : m, f, x: (Math.floor(x / S) + .5) * S, z: (Math.floor(z / S) + .5) * S, mb: new MB() }); return b.mb; };
-export function updateDetail(x, z) { const R = 45 + 95 * (W.lodScale || 1); for (const f of fine) f.visible = Math.hypot(f.userData.x - x, f.userData.z - z) < R; }
+const bk = (x, z, m) => { const f = m[0] === '~', S = f ? 64 : 256, k = Math.floor(x / S) + ',' + Math.floor(z / S) + ',' + m; let b = buckets.get(k); if (!b) buckets.set(k, b = { m: f ? m.slice(1) : m, f, x: (Math.floor(x / S) + .5) * S, z: (Math.floor(z / S) + .5) * S, mb: new Batch() }); return b.mb; };
+const big = []; big.on = true; // trim whose shadow is only worth drawing on Medium and High
+export function updateDetail(x, z) { const R = 45 + 95 * (W.lodScale || 1); for (const f of fine) { f.visible = Math.hypot(f.userData.x - x, f.userData.z - z) < R; f.castShadow = R > 130; } const D = R > 100; if (D !== big.on) { big.on = D; for (const m of big) m.castShadow = D; } }
 const RK = { tile: .30, slate: .33, metal: .40 };
 /** Hipped or gabled roof with real thickness, timber soffit, fascia and ridge tiles. r = [cx, cz, half w, half d, angle] */
 function roof(cx0, cz0, rm, wm, r, y, ov, pitch, gable, col, wcol) {
@@ -83,7 +84,7 @@ export function buildVillage(scene) {
     if (b.k === 'house') for (let i = 0; i < (r() < .5 ? 2 : 1); i++) { const q = b.r[0], u = (i ? -.55 : .5) * q[2] + (r() - .5), v = q[3] * (i ? -.4 : .42), X = q[0] + u * Math.cos(q[4]) - v * Math.sin(q[4]), Z = q[1] + u * Math.sin(q[4]) + v * Math.cos(q[4]), y = top + Math.min(q[2], q[3]) * .27; bk(cx, cz, 'stone').tbox('#e4dccb', .72, 1.9, .58, X, y + .75, Z, -q[4]); bk(cx, cz, 'ashlar').tbox('#cfc8b8', .92, .09, .78, X, y + 1.72, Z, -q[4]); for (const [a, c] of [[-.3, -.22], [.3, -.22], [.3, .22], [-.3, .22]]) bk(cx, cz, 'ashlar').tbox('#cfc8b8', .1, .24, .1, X + a * Math.cos(q[4]) - c * Math.sin(q[4]), y + 1.86, Z + a * Math.sin(q[4]) + c * Math.cos(q[4]), -q[4]); bk(cx, cz, 'ashlar').tbox('#bdb6a6', .98, .07, .84, X, y + 2.01, Z, -q[4]); if (!i && r() < .3) b.smoke = [X, y + 2.2, Z]; }
     if (b.k === 'museum') { const q = b.r[0], c0 = Math.cos(q[4]), s0 = Math.sin(q[4]), o = -(q[3] + .9), x = q[0] - o * s0 * -1, z = q[1] + o * c0, w = new MB(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; w.tbox('#9a7a58', .14, 5, .14, 0, 0, 0, 0, .5, a); w.tbox('#a88a66', 1.1, .08, .75, 0, Math.cos(a) * 2.35, Math.sin(a) * 2.35, 0, .5, a); } for (const e of [.5, -.5]) w.geo(new THREE.TorusGeometry(2.4, .1, 6, 28), '#8a6a4a', e, 0, 0, 0, Math.PI / 2, 0); const m = w.mesh(M.wood); m.position.set(x, heightAt(x, z) + 2.1, z); m.rotation.y = -q[4] + Math.PI / 2; scene.add(m); W.wheel = m; }
   }
-  W.flush = () => { for (const { m, mb, f, x, z } of buckets.values()) { const e = new THREE.Mesh(mb.build(), M[m]); e.castShadow = m !== 'glass' && m !== 'lit'; e.receiveShadow = true; if (f) { e.userData = { x, z }; fine.push(e); } scene.add(e); } buckets.clear(); }; W.bk = bk;
+  W.flush = () => { for (const { m, mb, f, x, z } of buckets.values()) { const e = new THREE.Mesh(mb.build(), M[m]); e.castShadow = m !== 'glass' && m !== 'lit'; e.receiveShadow = true; if (f) { e.userData = { x, z }; fine.push(e); } else if (m === 'ashlar' || m === 'wood') big.push(e); scene.add(e); } buckets.clear(); }; W.bk = bk;
 }
 /** Placeholder massing for landmarks; landmarks.js replaces these with models built from photographs. */
 W.build = {};
