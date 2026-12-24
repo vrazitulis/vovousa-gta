@@ -30,6 +30,8 @@ Progress is saved in the browser after each mission.
 
 **From geodata:** terrain, the course of the Aoos and its streams, roads and paths, building footprints and positions, bridges, weirs and the square. One game metre is one real metre. The playable area is 4 × 4 km, with a further 30 km of landscape around it. The origin is the 1748 stone bridge (39.93695 N, 21.04905 E).
 
+**From satellite imagery:** the mapped outlines were compared one by one with a 0.5 m satellite picture of 22 July 2024 and corrected by hand (`tools/roofs.json`). 74 outlines were redrawn, 25 moved by a few metres, 8 missing sheds and wings added and 13 removed where the picture shows no building. For 241 of the 261 buildings the roof also follows the picture: red or orange sheet and tile, old brown tile, slate, grey or white sheet, or a flat concrete slab, with its measured colour. Five are ruins or unfinished houses. Seven lanes were moved because a house stood on them (`tools/roads.json`). The picture is accurate to about 5 m, so everything was first aligned to the map. Roof pitches, which way a lean-to falls, building heights and houses hidden under trees remain guesses.
+
 **Trees:** about 280,000. Some 199,000 come from the 1 m canopy height model. That model misses much of the woodland along the river and between the houses, so the rest are placed where Sentinel-2 shows woodland, or along the banks and in the gardens as photographs show it.
 
 **Matched to photographs** (used as reference only; no photograph is included in the game):
@@ -52,7 +54,7 @@ Progress is saved in the browser after each mission.
 | Valia Calda refuge | 39.91484 N, 21.05546 E | 1,011 m in the elevation model; published figures run from 1,004 to 1,050 m | 2.5 km in a straight line, about 3 km by road |
 | Agia Paraskevi | about 39.9448 N, 21.0440 E | about 1,056 m in the elevation model | 1.0 km in a straight line |
 
-The chapel is not mapped as a building. It stands in the clearing at the top of the footpath that OpenStreetMap names after it.
+The chapel is not mapped as a building. It stands in the clearing at the top of the footpath that OpenStreetMap names after it. The satellite picture shows a small bare patch within about 10 m of that spot but no roof that can be told apart from it, so the chapel's exact position, size and roof are still a guess.
 
 **Invented or approximate:** all other facades, building heights where the data has none, the tree species mix, shop signs, the campsite tents, the positions of the sheepfold and beehives, and every person and event. The villagers are fictional.
 
@@ -65,6 +67,7 @@ The Aromanian lines are short, common phrases taken from public phrasebooks. Spe
 | Data | Used for | Licence |
 |---|---|---|
 | [Overture Maps](https://overturemaps.org) 2026-12-16.0, including [OpenStreetMap](https://www.openstreetmap.org/copyright) and Microsoft building footprints | roads, water, buildings, places | ODbL, © OpenStreetMap contributors |
+| Esri World Imagery (Vantor, WorldView-2, 0.5 m, 22 July 2024) | reference for tracing roofs, outlines and a few lanes | © Esri, Vantor and the GIS User Community. Used only to trace from; no imagery is included |
 | Copernicus GLO-30 DEM | terrain | © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA |
 | Meta / World Resources Institute canopy height, 1 m | trees | CC BY 4.0 |
 | [0 A.D.](https://play0ad.com) by Wildfire Games | animals (`data/animals.*`, `tex/animals.webp`), and the source images for the ground, stone, roof, bark and leaf textures in `tex/` | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), modified |
@@ -81,7 +84,7 @@ The baked files are already in `data/`. To make them again (Python with numpy, s
 python3 tools/bake.py <vectors_dir> <rasters_dir> data
 ```
 
-`tools/fetch_vectors.py` and `tools/fetch_rasters.py` download the inputs. `tools/art/` holds the scripts that baked the textures, animals and villagers from the 0 A.D. and MakeHuman packages.
+`tools/roofs.json` and `tools/roads.json` hold the hand-traced corrections, which `bake.py` applies. `tools/fetch_vectors.py` and `tools/fetch_rasters.py` download the inputs. `tools/art/` holds the scripts that baked the textures, animals and villagers from the 0 A.D. and MakeHuman packages.
 
 ## Code
 
