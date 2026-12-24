@@ -39,7 +39,7 @@
     candles() { const f = ok.candles(), W0 = ['thomas', 'president', 'evlampia', 'vasilo']; setChoose(by([[/borrowing/, () => (W0.indexOf(ai().c) + 1) % 4]])); return f; },
     haunted() { setChoose(() => 0); return gen({ pre() { const q = ai(); if (q && q.gh && rooms().cur) { G.cam.yaw = Math.atan2(P.x - q.gh.x, P.z - q.gh.z); keys({}); return true; } } }); },
     headscarf() { setChoose(() => 0); let j = 0; return gen({ pre() { if (/like an old lady/.test(obj())) { G.cam.yaw += .01; keys({ KeyW: 1, ShiftLeft: 1, Space: (j++ & 32) ? 1 : 0 }); return true; } } }); },
-    loom() { setChoose(() => 0); return gen({ pre() { if (!document.getElementById('dance').hidden) { keys({}); return true; } } }); },
+    loom() { setChoose(() => 0); let t = 0; return gen({ pre() { if (!document.getElementById('dance').hidden) { keys({}); const k = ai(); if (typeof k === 'number' && G.time > t) { t = G.time + .3; g.action(['ArrowLeft', 'ArrowDown', 'ArrowUp', 'ArrowRight'][(k + 1) % 4]); } return true; } } }); },
     proxenio() { setChoose(() => 0); return gen({ pre() { const q = ai(); if (q && q.AU) { out(q.AU[0].n, 3); return true; } } }); },
     recount() { setChoose((n, t) => /writing\.|counts as a name/.test(t) ? G.mission.bot(t) ? 1 : 0 : 0); return gen({ r: .5 }); },
     router() { setChoose(() => 0); let k = 0; return gen({ pre() { if (P.carry && ai() && !rooms().cur) { k++; keys({ [k & 16 ? 'KeyW' : 'KeyS']: 1 }); return true; } } }); },
