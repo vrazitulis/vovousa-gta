@@ -26,6 +26,27 @@ Then go to <http://localhost:8000>. It needs WebGL 2. Opening `index.html` strai
 
 Progress is saved in the browser after each mission.
 
+### Mission pack B: outdoors and on wheels
+
+Twelve missions that open one after another as you do favours for the village:
+
+| | |
+|---|---|
+| The Groom Has Feathers | carry a nervous turkey to his wedding on a moped, and sing to him |
+| Pulling Rank | tractor tug-of-war against Perivoli |
+| Reverse Psychology | a camper van is stuck on the old bridge, and only has reverse gear |
+| The Night Shift | guard the fold against wolves with a torch |
+| Catch and Definitely Release | smuggle four trout *into* the river, past two wardens |
+| Ass Effect | a donkey race up to Agia Paraskevi and back |
+| Speed, But With Bees | keep a moped above 25 km/h, or the swarm catches you |
+| Get Away With Yiayia | getaway driver for two yiayias, a goat and eleven slippers |
+| John Henry of the Porcini | mushroom hunt against a drone |
+| Smoke Gets in Your Business | find the right smoke, then put the fire out |
+| The Bus That Comes on Tuesdays | drive the weekly bus and please the passengers |
+| Four Hundred Close Relatives | lead a wedding convoy and answer on the horn |
+
+**Odd jobs** can be done again and again, from the wooden signs marked € on the radar: Agrotaxi, Air Mail Eggs, Hens at Large, Splitting Image and The Slipper Range. The pay goes up with each round, and your best score is saved. They do not count as missions.
+
 ## What is real and what is not
 
 **From geodata:** terrain, the course of the Aoos and its streams, roads and paths, building footprints and positions, bridges, weirs and the square. One game metre is one real metre. The playable area is 4 × 4 km, with a further 30 km of landscape around it. The origin is the 1748 stone bridge (39.93695 N, 21.04905 E).
@@ -96,6 +117,7 @@ python3 tools/bake.py <vectors_dir> <rasters_dir> data
 - `src/actors.js`: behaviour and vehicle physics
 - `src/game.js`: player, villagers, police, traffic, camera
 - `src/missions.js`: cast, dialogue and missions
+- `src/missions_b.js`: the twelve outdoor missions and the odd jobs
 - `src/touch.js`: touch controls
 - `src/ui.js`, `src/audio.js`, `src/main.js`: interface, synthesised sound and radio, start-up and input
 - `tests/bots.js`: bots that play each mission. Load it into the page, then run `await bots.run('pita', true)`.
