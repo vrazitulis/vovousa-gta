@@ -18,7 +18,7 @@ export class MB {
   constructor() { this.p = []; this.n = []; this.c = []; this.u = []; }
   geo(g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, grad = 0) {
     if (g.index) g = g.toNonIndexed();
-    _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz)); _n3.getNormalMatrix(_m);
+    _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, 'XYZ')), _s.set(sx, sy, sz)); _n3.getNormalMatrix(_m);
     const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; _c.set(color);
     let y0 = 1e9, y1 = -1e9; if (grad) for (let i = 0; i < P.count; i++) { const t = P.getY(i); y0 = Math.min(y0, t); y1 = Math.max(y1, t); }
     for (let i = 0; i < P.count; i++) {
@@ -28,14 +28,20 @@ export class MB {
       this.c.push(_c.r * k, _c.g * k, _c.b * k); this.u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0);
     } return this;
   }
+  /** Box whose UVs are in metres (k tiles per metre) so masonry and timber keep their real scale. */
+  tbox(color, w, h, d, x, y, z, ry = 0, k = .4, rx = 0, rz = 0, up = 0) {
+    _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), _s.set(1, 1, 1)); const a = w / 2, b = h / 2, c = d / 2, o = hash2(x * 97 | 0, z * 89 | 0), T = (px, py, pz) => { _v.set(px, py, pz).applyMatrix4(_m); return [_v.x, _v.y, _v.z]; };
+    const F = [[[-a, -b, c], [a, -b, c], [a, b, c], [-a, b, c], w, h], [[a, -b, -c], [-a, -b, -c], [-a, b, -c], [a, b, -c], w, h], [[a, -b, c], [a, -b, -c], [a, b, -c], [a, b, c], d, h], [[-a, -b, -c], [-a, -b, c], [-a, b, c], [-a, b, -c], d, h], [[-a, b, c], [a, b, c], [a, b, -c], [-a, b, -c], w, d], [[-a, -b, -c], [a, -b, -c], [a, -b, c], [-a, -b, c], w, d]];
+    for (const [q, r, s, t, u, v] of F) { const U = u * k, V = v * k, uv = up ? [[o, o], [o, o + U], [o + V, o + U], [o + V, o]] : [[o, o], [o + U, o], [o + U, o + V], [o, o + V]]; this.quad(T(...q), T(...r), T(...s), T(...t), color, uv); } return this;
+  }
   box(color, w, h, d, x, y, z, rx, ry, rz) { return this.geo(BOX, color, x, y, z, rx, ry, rz, w, h, d); }
   sph(color, r, x, y, z, sx = 1, sy = 1, sz = 1, rx, ry, rz) { return this.geo(SPH, color, x, y, z, rx, ry, rz, r * sx, r * sy, r * sz); }
   cyl(color, r0, r1, h, x, y, z, rx, ry, rz, seg = 10) { return this.geo(cylG(r0, r1, h, seg), color, x, y, z, rx, ry, rz); }
-  quad(a, b, c, d, color, uv) { // a,b,c,d ccw
+  quad(a, b, c, d, color, uv, low = 1) { // a,b,c,d ccw; low darkens the a-b edge (grime at the foot of walls)
     _c.set(color); const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
     let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     uv = uv || [[0, 0], [1, 0], [1, 1], [0, 1]]; const V = [a, b, c, a, c, d], T = [0, 1, 2, 0, 2, 3];
-    for (let i = 0; i < 6; i++) { this.p.push(...V[i]); this.n.push(nx, ny, nz); this.c.push(_c.r, _c.g, _c.b); this.u.push(...uv[T[i]]); }
+    for (let i = 0; i < 6; i++) { this.p.push(...V[i]); this.n.push(nx, ny, nz); const g = T[i] < 2 ? low : 1; this.c.push(_c.r * g, _c.g * g, _c.b * g); this.u.push(...uv[T[i]]); }
   }
   tri(a, b, c, color, uv) { this.quad(a, b, c, c, color, uv ? [...uv, uv[2]] : undefined); this.p.length -= 9; this.n.length -= 9; this.c.length -= 9; this.u.length -= 6;
     const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], l = Math.hypot(...n) || 1, k = this.n.length - 9; for (let i = 0; i < 9; i++) this.n[k + i] = n[i % 3] / l; }
@@ -47,8 +53,8 @@ export class MB {
 }
 const BOX = new THREE.BoxGeometry(1, 1, 1), SPH = new THREE.SphereGeometry(1, 12, 9), CY = {};
 const cylG = (a, b, h, s) => CY[[a, b, h, s]] || (CY[[a, b, h, s]] = new THREE.CylinderGeometry(a, b, h, s));
-export const VMAT = new THREE.MeshLambertMaterial({ vertexColors: true });
-export const GLOSS = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x555555 });
+export const VMAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, envMapIntensity: .6 });
+export const GLOSS = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .42, metalness: .1, clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: 1 });
 
 /** Reads 8-bit grey, filter-0 PNGs byte-exactly (no canvas, so privacy noise in some browsers can't corrupt heights). */
 export async function pngBytes(url, onBytes) {

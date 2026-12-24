@@ -19,7 +19,7 @@ def grab(name,url,half,res,rs,cy=0,bands=1,dtype='float32'):
             np.save(f'{out}/{name}.npy',a[0] if bands==1 else a); print(name,s.crs,s.res,a.shape,a.min(),a.max(),flush=True)
 C='https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N%d_00_E%03d_00_DEM/Copernicus_DSM_COG_10_N%d_00_E%03d_00_DEM.tif'
 S='https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/34/T/EK/'
-CY=-1000 # playable centre 1 km south of the bridge
+CY=-800 # playable centre 800 m south of the bridge: room for both Agia Paraskevi (north) and the refuge (south)
 J=[]
 for la,lo in((39,21),(39,20),(40,21),(40,20)): J.append((f'far_{la}_{lo}',C%(la,lo,la,lo),15360,60,Resampling.bilinear))
 J.append(('cop',C%(39,21,39,21),2300,10,Resampling.cubic,CY))

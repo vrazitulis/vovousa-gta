@@ -1,5 +1,5 @@
 """Bake real geodata -> compact game assets.  usage: bake.py <vectors_dir> <rasters_dir> <out_dir>
-Local frame: origin = the 1748 stone bridge, +x east, +z SOUTH, metres. Playable square 4096 m, centre z=+1000."""
+Local frame: origin = the 1748 stone bridge, +x east, +z SOUTH, metres. Playable square 4096 m, centre z=+800."""
 import numpy as np, json, sys, zlib, struct, math
 from PIL import Image
 from pyproj import Transformer
@@ -13,7 +13,7 @@ LON,LAT=21.04905,39.93695
 T=Transformer.from_crs("EPSG:4326",f"+proj=tmerc +lat_0={LAT} +lon_0={LON} +k=1 +ellps=WGS84 +units=m",always_xy=True)
 def P(c):
     x,y=T.transform(c[0],c[1]); return (x,-y)
-X0,Z0,N,C=-2048.,-1048.,2049,2.
+X0,Z0,N,C=-2048.,-1248.,2049,2.
 L=lambda n:json.load(open(f'{V}/{n}.json')); nm=lambda r:(r.get('names') or {}).get('primary')
 gx=X0+np.arange(N)*C; gz=Z0+np.arange(N)*C; GX,GZ=np.meshgrid(gx,gz)
 play=box(X0+4,Z0+4,X0+4092,Z0+4092)
@@ -26,7 +26,7 @@ def png(path,a):   # 8-bit gray, filter 0 -> trivially decodable without canvas
 # ---------- bare-earth terrain: Copernicus DSM minus canopy ----------
 chm=np.load(R+'/chm.npy'); cop=np.load(R+'/cop.npy')
 cb=gaussian_filter(chm,14)
-H=map_coordinates(cop,[(GZ-(1000-2300))/10,(GX+2300)/10],order=3)-0.7*cb[::2,::2]
+H=map_coordinates(cop,[(GZ-(Z0+2048-2300))/10,(GX+2300)/10],order=3)-0.7*cb[::2,::2]
 H=gaussian_filter(H,5)
 hs=lambda x,z,A=None:map_coordinates(H if A is None else A,[(np.atleast_1d(z)-Z0)/C,(np.atleast_1d(x)-X0)/C],order=1,mode='nearest')
 
@@ -111,6 +111,11 @@ for r in L('building'):
     p=Polygon([P(c) for c in g.exterior.coords]).buffer(0)
     if p.geom_type!='Polygon' or p.area<12 or not play.contains(p.centroid): continue
     raw.append((r,p))
+# Agia Paraskevi: not mapped as a building in OSM. Placed in the only clearing (1 m canopy model) at the top of the
+# footpath that OSM names after it. Footprint size is an estimate for a small single-nave country chapel.
+AP=(-434.,-877.); apa=math.radians(-12)
+def rectp(c,hw,hd,a): return Polygon([(c[0]+u*hw*math.cos(a)-v*hd*math.sin(a),c[1]+u*hw*math.sin(a)+v*hd*math.cos(a)) for u,v in((-1,-1),(1,-1),(1,1),(-1,1))])
+raw.append((dict(sources=[dict(dataset='OpenStreetMap')],names=dict(primary='Αγία Παρασκευή'),**{'class':'chapel'}),rectp(AP,4.6,2.7,apa)))
 raw.sort(key=lambda t:(t[0]['sources'][0]['dataset']!='OpenStreetMap',-t[1].area)); keep=[]
 roadU=unary_union([LineString(r['p']).buffer(HW[r['c']]*.75) for r in roads if r['c'] not in('path',)])
 for r,p in raw:
@@ -152,10 +157,11 @@ for r,p in keep:
     c=np.array(p.exterior.coords)[:-1]; h=hs(c[:,0],c[:,1]); cx,cz=p.centroid.x,p.centroid.y
     n=nm(r); k='house'
     if r.get('class')=='church': k='church'
+    elif r.get('class')=='chapel': k='chapel'
     elif n and 'Υδροκίνησης' in n: k='museum'
     elif n and 'αταφ' in n: k='refuge'
     elif r.get('class') in('hut','shelter','farm') or p.area<28: k='shed'
-    lv=1 if k in('shed',) else (2 if p.area<230 else 2); 
+    lv=1 if k in('shed','chapel') else (2 if p.area<230 else 2); 
     if k=='house' and h.max()-h.min()<1.2 and rng.random()<.25: lv=1
     if k=='house' and p.area>150 and rng.random()<.3: lv=3
     y=float(np.mean(h)*.5+h.max()*.5); pads.append((p,y))
@@ -168,6 +174,11 @@ for p,y in pads:
         for i in range(max(i0,0),min(i1,N)):
             dd=p.distance(Point(gx[i],gz[j])); w=.55*(1-min(1,dd/4))*float(smooth(.3,3.5,allR[j,i])); H[j,i]=H[j,i]*(1-w)+(y-.15)*w
 
+# level the little terrace round the chapel
+for j in np.where(np.abs(gz-AP[1])<26)[0]:
+    for i in np.where(np.abs(gx-AP[0])<26)[0]:
+        d=math.hypot(gx[i]-AP[0],gz[j]-AP[1]); w=1-float(smooth(9,20,d)); H[j,i]=H[j,i]*(1-w)+w*float(hs(*AP)[0])
+print('Agia Paraskevi ground',hs(*AP),'bridge ends',hs(0,0))
 # ---------- plaza ----------
 plaza=[Polygon([P(c) for c in r['geometry']['coordinates'][0]]) for r in L('land_use') if r['class']=='plaza'][0]
 pv=np.array(plaza.exterior.coords)[:-1]; rq=np.array([[28,-27],[36.5,-10.7],[52,5],[68,22]]); q=np.r_[pv,rq,rq]; A=np.c_[q,np.ones(len(q))]  # gently tilted plane through the square and the road beside it
@@ -206,7 +217,7 @@ H=np.where(Dc>40,H,np.where(riverD<0,inside,bank))
 for b in bridges:
     q=b['p']; e=[float(hs(*q[0])[0]),float(hs(*q[-1])[0])]; near=[k for k in range(len(rp)) if np.hypot(*(rp[k]-q.mean(0)))<25]
     b['w']=float(prof[near[0]]) if near else min(e)-2
-    d=q[-1]-q[0]; l=np.hypot(*d); u=d/l; ext=8 if b['k']!='stone' else 9
+    d=q[-1]-q[0]; l=np.hypot(*d); u=d/l; ext=8 if b['k']!='stone' else (41.0-l)/2   # published deck length: 41.00 m
     a0,a1=q[0]-u*ext,q[-1]+u*ext
     b['a']=[round(float(v),2) for v in a0]; b['b']=[round(float(v),2) for v in a1]; b['ya']=float(hs(*a0)[0]); b['yb']=float(hs(*a1)[0]); print('bridge',b['k'],b['n'],round(l),b['a'],b['b'],round(b['ya'],1),round(b['yb'],1),'water',round(b['w'],1))
 H=np.maximum(H,H.min())
@@ -238,14 +249,14 @@ F=np.max([np.load(f'{R}/far_{a}_{b}.npy') for a,b in((39,20),(39,21),(40,20),(40
 F=gaussian_filter(F,.8)[::2,::2]; q=np.round(F).astype(int); png(O+'/far.png',np.vstack([q&255,q>>8]))
 
 # ---------- trees: local maxima of the 1 m canopy model ----------
-g=gaussian_filter(chm,.6); pk=(g==maximum_filter(g,size=5))&(chm>3.2); jj,ii=np.where(pk); x=-2048.+ii; z=-1048.+jj; h=chm[pk]
+g=gaussian_filter(chm,.6); pk=(g==maximum_filter(g,size=5))&(chm>3.2); jj,ii=np.where(pk); x=-2048.+ii; z=Z0+jj; h=chm[pk]
 nd=lambda n:(lambda r,i:(i-r)/(i+r+1))(np.load(f'{R}/{n}_B04.npy'),np.load(f'{R}/{n}_B08.npy'))
-at=lambda A:A[np.clip(((z+1048)/8).astype(int),0,512),np.clip(((x+2048)/8).astype(int),0,512)]
+at=lambda A:A[np.clip(((z-Z0)/8).astype(int),0,512),np.clip(((x+2048)/8).astype(int),0,512)]
 sN,wN,pN=nd('sum'),nd('win'),nd('spr'); evg=np.minimum(at(wN),at(pN))/np.maximum(at(sN),.2)
 print('peaks',len(x),'evergreen ratio pct',np.percentile(evg,[5,25,50,75,95]))
 gi=lambda A:A[np.clip(((z-Z0)/C).round().astype(int),0,N-1),np.clip(((x-X0)/C).round().astype(int),0,N-1)]
 ok=(gi(np.minimum(np.minimum(asph,cob),dirt))>1.3)&(gi(riverD)>.5)&(gi(streamD)>.3)&(x>X0+6)&(x<X0+4090)&(z>Z0+6)&(z<Z0+4090)
-tr=STRtree([p.buffer(1.6) for _,p in keep]+[plaza.buffer(2)]+[LineString([b['a'],b['b']]).buffer(6) for b in bridges])
+tr=STRtree([p.buffer(1.6) for _,p in keep]+[Point(AP).buffer(10.5)]+[plaza.buffer(2)]+[LineString([b['a'],b['b']]).buffer(6) for b in bridges])
 hit=np.unique(tr.query([Point(a,b) for a,b in zip(x,z)],predicate='intersects')[0]); ok[hit]=False
 x,z,h,evg=x[ok],z[ok],h[ok],evg[ok]; el=hs(x,z)
 near=np.hypot(x,z-200); jit=rng.random(len(x)); thin=(near<900)|(jit<min(1,190000/len(x))); x,z,h,evg,el=[a[thin] for a in(x,z,h,evg,el)]
