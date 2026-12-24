@@ -26,6 +26,28 @@ Then go to <http://localhost:8000>. It needs WebGL 2. Opening `index.html` strai
 
 Progress is saved in the browser after each mission.
 
+### Mission pack A: indoors, among neighbours
+
+Thirteen missions that take place largely inside the houses, the kafeneio, the churches and the school:
+
+| | |
+|---|---|
+| Dice From the Sleeve | backgammon against a man with a loaded cuff; catch his wrist |
+| Our Daily Bread, Page Two | the sermon is baked into one of five loaves; survive the hospitality |
+| Thou Shalt Not, Exhibit A | who borrowed the candle money? Four statements, one lie |
+| Nothing to Declare | move four jars from house to house, one step behind the tax man |
+| Detention With the Dead | something in the old school moves when you look away |
+| Operation Headscarf | infiltrate a meeting of yiayias, as a yiayia |
+| Warp Speed | weave a dowry in time with the loom |
+| Three Aunts and a Funeral | smuggle a bachelor over the bridge, past three matchmakers |
+| Extra Time | generator, cable, three current thieves, and you as the aerial |
+| One Man, One Point Three Votes | recount 61 ballots from 47 voters, then chase them |
+| The Wi-Fi of the Beast | carry a full bowl of holy water to a possessed router |
+| Filo Before Dishonour | blind pita tasting, and what comes after the verdict |
+| The Trunk | a quiet one, about 1943 and what people kept |
+
+The village was burned in October 1943 and rebuilt. *The Trunk* rests on that; its people and objects are invented.
+
 ## What is real and what is not
 
 **From geodata:** terrain, the course of the Aoos and its streams, roads and paths, building footprints and positions, bridges, weirs and the square. One game metre is one real metre. The playable area is 4 × 4 km, with a further 30 km of landscape around it. The origin is the 1748 stone bridge (39.93695 N, 21.04905 E).
@@ -96,6 +118,7 @@ python3 tools/bake.py <vectors_dir> <rasters_dir> data
 - `src/actors.js`: behaviour and vehicle physics
 - `src/game.js`: player, villagers, police, traffic, camera
 - `src/missions.js`: cast, dialogue and missions
+- `src/missions_a.js`: the thirteen indoor missions
 - `src/touch.js`: touch controls
 - `src/ui.js`, `src/audio.js`, `src/main.js`: interface, synthesised sound and radio, start-up and input
 - `tests/bots.js`: bots that play each mission. Load it into the page, then run `await bots.run('pita', true)`.
