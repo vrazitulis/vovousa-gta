@@ -7,7 +7,7 @@ let H, N, C, waterY, flowX, flowZ, surf;
 const WN = 1025, WC = 4;
 
 export async function loadWorld(prog) {
-  const sizes = { 'world.json': 218, 'height.png': 1097, 'far.png': 72, 'trees.png': 261, 'maskA.png': 2104, 'maskB.png': 350, 'sat.jpg': 254, 'satfar.jpg': 283 }, total = Object.values(sizes).reduce((a, b) => a + b) * 1000; let got = 0;
+  const sizes = { 'world.json': 218, 'height.png': 1107, 'far.png': 72, 'trees.png': 599, 'maskA.png': 2159, 'maskB.png': 340, 'sat.jpg': 233, 'satfar.jpg': 274 }, total = Object.values(sizes).reduce((a, b) => a + b) * 1000; let got = 0;
   const on = n => { got += n; prog(Math.min(1, got / total)); };
   const tex = async (f, srgb) => { const b = await fetchBuf('data/' + f, on), url = URL.createObjectURL(new Blob([b], { type: f.endsWith('jpg') ? 'image/jpeg' : 'image/png' })); const t = await new THREE.TextureLoader().loadAsync(url); URL.revokeObjectURL(url); t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; else { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } t.needsUpdate = true; return t; };
   const [wj, hp, fp, tp, mA, mB, sat, satf] = await Promise.all([fetchBuf('data/world.json', on).then(b => JSON.parse(new TextDecoder().decode(b))), pngBytes('data/height.png', on), pngBytes('data/far.png', on), pngBytes('data/trees.png', on), tex('maskA.png'), tex('maskB.png'), tex('sat.jpg', 1), tex('satfar.jpg', 1)]);

@@ -64,5 +64,5 @@ export function person(k, over = {}) {
 }
 const VP = new THREE.Vector3();
 /** Far villagers use the light mesh; q is the quality scale. */
-export function lodPeople(cam, q = 1) { for (const g of all) { if (!g.parent) continue; const d = VP.setFromMatrixPosition(g.matrixWorld).distanceTo(cam.position), l = d > (g.userData.lod ? 13 : 15) * q ? 1 : 0; if (l !== g.userData.lod) { const u = g.userData; u.lod = l; u.mesh.geometry = geom(u.n, l, u.o); } u8(g, d, q); } }
+export function lodPeople(cam, q = 1) { for (const g of all) { if (!g.parent) continue; const d = VP.setFromMatrixPosition(g.matrixWorld).distanceTo(cam.position), l = d > (g.userData.lod ? 13 : 15) * Math.max(q, .8) ? 1 : 0; if (l !== g.userData.lod) { const u = g.userData; u.lod = l; u.mesh.geometry = geom(u.n, l, u.o); } u8(g, d, q); } }
 const u8 = (g, d, q) => { g.userData.mesh.castShadow = d < 45 * q; };

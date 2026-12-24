@@ -27,7 +27,7 @@ const bmp = async (f, on, o) => { const r = await fetch('tex/' + f); if (!r.ok) 
 const SETS = ['stone', 'ashlar', 'slate', 'tile', 'plaster', 'wood', 'sheet', 'flag', 'paint'];
 export const TEX_KB = 10500;
 async function tex(f, srgb, on, k = 1) {
-  let b = await bmp(f, on, { imageOrientation: 'flipY' }); if (k < 1) b = await createImageBitmap(b, { resizeWidth: b.width * k, resizeHeight: b.height * k, resizeQuality: 'high' });
+  let b = await bmp(f, on, { imageOrientation: 'flipY' }); if (k < 1) b = await createImageBitmap(b, { resizeWidth: b.width * k, resizeHeight: b.height * k, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const t = new THREE.Texture(b); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
 }
 async function layers(f, srgb, on, S) { // vertical strip of 8 square layers -> texture array
@@ -39,7 +39,7 @@ export async function loadTextures(small, on) {
   const S = small ? 512 : 1024, k = small ? .5 : 1, J = [];
   J.push(layers('ground.webp', 1, on, S).then(t => T.ground = t), layers('ground_n.jpg', 0, on, S).then(t => T.groundN = t));
   for (const s of SETS) J.push(tex(s + '.webp', 1, on, k).then(t => T[s] = t), tex(s + '_n.jpg', 0, on, k).then(t => T[s + 'N'] = t));
-  J.push(tex('foliage.webp', 1, on, k).then(t => { T.foliage = t; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }), tex('bark.webp', 1, on, k).then(t => T.bark = t)); await Promise.all(J);
+  J.push(tex('foliage.webp', 1, on, 1 /* shrinking would blacken the leaf edges */).then(t => { T.foliage = t; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }), tex('bark.webp', 1, on, k).then(t => T.bark = t)); await Promise.all(J);
 }
 /** Standard material whose normal map also carries roughness in blue. */
 export function pbr(name, { ns = 1, patch, ...o } = {}) {
