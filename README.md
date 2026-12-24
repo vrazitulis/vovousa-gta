@@ -1,6 +1,6 @@
 # Grand Theft Agrotiko: Vovousa
 
-A small open-world comedy game that runs in the browser, set in the real village of Vovousa (Βοβούσα, Aromanian *Bãiasa*) in East Zagori, Epirus. You are Zisis, back from Stuttgart. There are twelve missions, a pickup, a donkey, a gossip-based police system, and a grandmother with a slipper.
+A small open-world comedy game that runs in the browser, set in the real village of Vovousa (Βοβούσα, Aromanian *Bãiasa*) in East Zagori, Epirus. You are Zisis, back from Stuttgart. There are 37 missions and five odd jobs, every building can be entered, and there is a pickup, a donkey, a gossip-based police system, and a grandmother with a slipper.
 
 ## Play
 
@@ -61,7 +61,7 @@ The village was burned in October 1943 and rebuilt. *The Trunk* rests on that; i
 
 ### Mission pack B: outdoors and on wheels
 
-Twelve missions that open one after another as you do favours for the village:
+Thirty-seven missions that open one after another as you do favours for the village:
 
 | | |
 |---|---|
@@ -99,10 +99,11 @@ Twelve missions that open one after another as you do favours for the village:
 | The old school | Stone, tall windows, small pediment, red roof, playground. The map data gives its outline the name of the church next door; the game corrects that |
 | Museum of Hydrokinesis | Two interior photographs show a timber sawmill driven by water, so it is built as one. Its outside walls and the wheel are estimates |
 | Slate house by the river, the large white and stone house above the square, and about 50 other houses | Wall finish, storeys, windows, shutters and balconies as far as photographs show them, some from a distance. Roof colours follow the satellite picture |
+| Agia Paraskevi | Chapel, slate-roofed porch, bell arch and the whole interior (coffered ceiling, low icon screen, oak stalls, candle stands), from photographs supplied by a visitor. The east end, the north windows and the exact length are guesses |
 | Guesthouse Kerasies | Three stone houses round a flagged courtyard, with the galleries, arches, outside stairs, slate canopies and blue panels of the guesthouse's [own pictures](https://kerasies.gr/), on the mapped footprints. The lounge and one studio can be entered; their furniture follows the pictures. Which studio has which furniture, the room sizes, the storey heights and the parts no picture shows are estimates |
 | Valia Calda refuge | Stone ground floor, ochre window surrounds, set-back upper floor and grey hipped roof from a photograph of its meadow side, plus the covered terrace from the refuge's own pictures. The far side is a guess |
 
-**Not matched to a photograph:** the chapel of Agia Paraskevi (no picture found; it is a plain hill chapel of the region) and most houses away from the river and the square. The ground of the two churchyards and the school yard was levelled by hand, because the elevation model is too coarse to show their terraces.
+**Not matched to a photograph:** most houses away from the river and the square. The ground of the two churchyards and the school yard was levelled by hand, because the elevation model is too coarse to show their terraces.
 
 **Pages with the photographs:** travel.gr ([village](https://www.travel.gr/experiences/vovoysa-sto-chorio-toy-anatolikoy-zago/), [festival](https://www.travel.gr/experiences/mini-road-trip-sti-vovoysa-sto-festival-tis-i-f/), [winter](https://www.travel.gr/how_to_travel/advertorial/mia-apolaystiki-cheimerini-ekdromi-me/), [refuges](https://www.travel.gr/experiences/activities/eco-travel/parte-ta-voyna-tria-oreina-katafygia-g/)), [epirusexplorer.com](https://epirusexplorer.com/en/zagorohoria-en/vovousa/), [travelgo.gr](https://www.travelgo.gr/zagorohoria/387036/boboysa-ena-kryfo-diamanti-sta-zagorohoria), vlaxoxoria.gr ([village](https://vlaxoxoria.gr/vovousa/), [bridge](https://vlaxoxoria.gr/to-gefyri-tis-vovousas/)), [vlahoi.net](https://www.vlahoi.net/periigiseis/vovoysa-stin-kardia-tis-alpikis-pindou), [allovergreece.com](https://www.allovergreece.com/Destination/Descr/39/674), [zagoriview.com](https://zagoriview.com/photos/), driverstories.gr, briefingnews.gr, izagori.gr, beyondyesterday.org, katafigiovaliacalda.eu, newsbeast.gr, [kerasies.gr](https://kerasies.gr/) and [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Vovousa_bridge).
 
@@ -113,7 +114,7 @@ Twelve missions that open one after another as you do favours for the village:
 | Valia Calda refuge | 39.91484 N, 21.05546 E | 1,011 m in the elevation model; published figures run from 1,004 to 1,050 m | 2.5 km in a straight line, about 3 km by road |
 | Agia Paraskevi | about 39.9448 N, 21.0440 E | about 1,056 m in the elevation model | 1.0 km in a straight line |
 
-The chapel is not mapped as a building. It stands in the clearing at the top of the footpath that OpenStreetMap names after it. The satellite picture shows a small bare patch within about 10 m of that spot but no roof that can be told apart from it, so the chapel's exact position, size and roof are still a guess.
+The chapel is not mapped as a building. It stands in the clearing at the top of the footpath that OpenStreetMap names after it. The satellite picture shows a small bare patch within about 10 m of that spot but no roof that can be told apart from it, so its exact position and the direction it faces are still estimates.
 
 **Interiors** are invented. They fill the real footprint at its real position, but no floor plan or indoor photograph of a private house was used, and the churches are laid out as Orthodox churches usually are, with the altar screen to the east. The museum's timber sawmill and the refuge's ochre dining room and bunks follow published pictures in general character only.
 
@@ -166,6 +167,7 @@ python3 tools/bake.py <vectors_dir> <rasters_dir> data
 - `src/save.js`: saved games: format, storage, restoring
 - `src/menu.js`: jobs, saved games, title screen
 - `src/missions_a.js`: the thirteen indoor missions
+- `src/chapel.js`: the inside of Agia Paraskevi
 - `src/missions_b.js`: the twelve outdoor missions and the odd jobs
 - `src/touch.js`: touch controls
 - `src/ui.js`, `src/audio.js`, `src/main.js`: interface, synthesised sound and radio, start-up and input
