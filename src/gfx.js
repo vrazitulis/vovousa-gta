@@ -14,7 +14,9 @@ export const HAZE = /* glsl */`float hazeAmt(float d,float up,float y,float k){f
 C.tonemapping_fragment = `#ifdef USE_FOG
 {float fD=length(vFogP);vec3 fV=vFogP/fD;float h=1./420.,q=dot(fV,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)*h*fD,fi=fD*exp(-max(cameraPosition.y-960.,-40.)*h)*(abs(q)>1e-3?(1.-exp(-q))/q:1.),fa=1.-exp(-fi*fogDensity);vec3 fC=fogColor;
 #if NUM_DIR_LIGHTS>0
+#if defined(STANDARD)||defined(LAMBERT)
 float fs=max(dot(fV,directionalLights[0].direction),0.);fC+=directionalLights[0].color*(.035*pow(fs,5.)+.07*pow(fs,32.));
+#endif
 #endif
 gl_FragColor.rgb=mix(gl_FragColor.rgb,fC,fa);}
 #endif`;

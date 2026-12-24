@@ -1,7 +1,6 @@
 // Houses extruded from the real footprints, landmarks, props, and the forest from the 1 m canopy model.
 import { THREE, clamp, lerp, MB, VMAT, canvasTex, rng, hash2, pick, TAU } from './util.js';
 import { T, pbr, std } from './gfx.js';
-import { plant } from './flora.js';
 export { buildTrees, updateTrees, collideTrees, buildGrass, updateGrass } from './flora.js';
 import { W, B, heightAt, addPoly, addCircle, waterAt, surfAt, normalAt, inPoly, free } from './world.js';
 
@@ -88,29 +87,4 @@ export function buildVillage(scene) {
 }
 /** Placeholder massing for landmarks; landmarks.js replaces these with models built from photographs. */
 W.build = {};
-// ---------- props ----------
-export const props = {};
-export function buildProps(scene) {
-  const f = new MB(), G = (x, z) => heightAt(x, z), at = (x, z) => W.j.pois.find(p => p.k === 'tree' && p.p[0] > 0) || { p: [x, z] };
-  // The one tree the mappers bothered to map: the plane tree in the square, with a stone bench round it
-  const [tx, tz] = at(33, -4).p, ty = G(tx, tz); f.cyl('#8c8371', .55, .85, 4.6, tx, ty + 2, tz); f.cyl('#a8a294', 2.2, 2.3, .55, tx, ty + .25, tz, 0, 0, 0, 18); addCircle(tx, tz, 2.25, ty + .6); addCircle(tx, tz, .8); const r = rng(9); for (let i = 0; i < 16; i++) { const a = r() * TAU, d = r() * 3.6; f.geo(new THREE.IcosahedronGeometry(1.5 + r(), 1), pick(['#4d7a34', '#5b8a3c', '#416b2e', '#6a9444'], r), tx + Math.cos(a) * d, ty + 5.4 + r() * 3.6, tz + Math.sin(a) * d, r(), r(), 0, 1, .8, 1, .25); }
-  // kafeneio tables
-  props.tables = []; for (const [dx, dz] of [[8.5, 6], [12.5, 9.5], [6.5, 10.5], [11, 14]]) { const x = tx + dx - 2, z = tz + dz + 2, y = G(x, z); f.cyl('#d8d4c8', .42, .42, .05, x, y + .74, z, 0, 0, 0, 14); f.cyl('#4a4a4a', .04, .04, .72, x, y + .37, z); f.cyl('#4a4a4a', .22, .25, .04, x, y + .03, z); addCircle(x, z, .45, y + .6); const seats = []; for (let i = 0; i < 3; i++) { const a = i * 2.1 + dx, sx = x + Math.cos(a) * .95, sz = z + Math.sin(a) * .95, h = Math.atan2(x - sx, z - sz); seats.push({ x: sx, z: sz, h }); f.box('#2f6ea3', .42, .05, .42, sx, y + .45, sz, 0, h, 0); f.box('#2f6ea3', .42, .5, .05, sx - Math.sin(h) * .2, y + .75, sz - Math.cos(h) * .2, 0, h, 0); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) f.box('#2a5f8c', .04, .45, .04, sx + (u * Math.cos(h) + v * Math.sin(h)) * .18, y + .22, sz + (-u * Math.sin(h) + v * Math.cos(h)) * .18); } f.cyl('#ffffff', .05, .04, .07, x + .15, y + .8, z); f.cyl('#dfeef5', .03, .03, .13, x - .12, y + .83, z + .1); f.box('#7a5230', .45, .04, .3, x, y + .78, z - .12); props.tables.push({ x, z, seats }); }
-  // stone fountain (mapped drinking water)
-  const w = W.j.pois.find(p => p.k === 'drinking_water'); if (w) { const [x, z] = w.p, y = G(x, z); f.box('#b9b1a0', 2.2, 2.4, .7, x, y + 1.0, z); f.box('#8d877b', 2.6, .2, 1, x, y + 2.25, z); f.box('#9a9384', 2.2, .7, 1, x, y + .3, z + .8); f.box('#3f7f8c', 1.9, .05, .75, x, y + .62, z + .8); f.cyl('#6b6b6b', .05, .05, .5, x, y + 1.2, z + .5, 1.57); addCircle(x, z + .4, 1.2); props.fountain = { x, z: z + 2.2 }; }
-  // hives
-  props.hives = []; for (let i = 0; i < 6; i++) { const x = -274 + (i % 3) * 3.2, z = 505 + (i / 3 | 0) * 4, y = G(x, z); f.box(['#4f8fc0', '#e4c94e', '#e8e4d8', '#7cb06a'][i % 4], .6, .55, .5, x, y + .5, z); f.box('#cfd4d6', .7, .07, .6, x, y + .81, z); f.box('#5b3f28', .5, .22, .4, x, y + .12, z); addCircle(x, z, .5, y + 1); props.hives.push({ x, z, y }); }
-  // sheepfold on the upland meadow
-  const pen = props.pen = { x: 388, z: 564, r: 11 }; for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + .12, a2 = a + TAU / 26, g = Math.abs(((a + a2) / 2 % TAU) - 4.0) < .3; const x = pen.x + Math.cos(a) * pen.r, z = pen.z + Math.sin(a) * pen.r, x2 = pen.x + Math.cos(a2) * pen.r, z2 = pen.z + Math.sin(a2) * pen.r, y = G(x, z), y2 = G(x2, z2); f.box('#6b4a2e', .12, 1.4, .12, x, y + .6, z); if (g) continue; const l = Math.hypot(x2 - x, z2 - z), h = Math.atan2(x2 - x, z2 - z), p = Math.atan2(y - y2, l); for (const k of [.35, .7, 1.05]) f.box('#86613d', .06, .1, l, (x + x2) / 2, (y + y2) / 2 + k, (z + z2) / 2, p, h, 0); W.walls.push({ ax: x, az: z, bx: x2, bz: z2, y0: Math.min(y, y2) - 2, y1: Math.max(y, y2) + 1 }); } pen.gate = { x: pen.x + Math.cos(4) * pen.r, z: pen.z + Math.sin(4) * pen.r };
-  // log piles by the hydro museum and the refuge car park
-  for (const [x, z, h] of [[16, 392, .3], [22, 404, .3], [498, 2372, 1.2], [-272, -300, .5], [-284, -296, .5]]) { const y = G(x, z); for (let k = 0; k < 3; k++) for (let i = 0; i < 4 - k; i++) { const o = (i - (3 - k) / 2) * .62; f.cyl('#7c5a3a', .3, .3, 6, x + Math.cos(h) * o, y + .3 + k * .52, z - Math.sin(h) * o, 1.5708, 0, -h, 9); } addPoly([[-1.4, -3], [1.4, -3], [1.4, 3], [-1.4, 3]].map(([u, v]) => [x + u * Math.cos(h) + v * Math.sin(h), z - u * Math.sin(h) + v * Math.cos(h)]), y + 1.6); }
-  // wooden electricity poles along the main road
-  const mr = W.main; let acc = 0, last = null; for (let i = 1; i < mr.length; i++) { acc += Math.hypot(mr[i][0] - mr[i - 1][0], mr[i][1] - mr[i - 1][1]); if (acc < 42) continue; acc = 0; const dx = mr[i][0] - mr[i - 1][0], dz = mr[i][1] - mr[i - 1][1], l = Math.hypot(dx, dz), x = mr[i][0] - dz / l * 5.2, z = mr[i][1] + dx / l * 5.2, y = G(x, z), an = Math.atan2(dx, dz), q = { x, z }; if (waterAt(x, z) > -1e8) { last = null; continue; } if (free(x, z, .4).x !== x && Math.hypot(free(x, z, .4).x - x, free(x, z, .4).z - z) > .9) { last = null; continue; } f.cyl('#5d4631', .1, .15, 8, x, y + 3.8, z, 0, 0, 0, 6); f.box('#5d4631', 1.8, .1, .1, x, y + 7.3, z, 0, an, 0); addCircle(x, z, .2); const e = [x, y + 7.4, z]; if (last) { let p = last; for (let s = 1; s <= 6; s++) { const t = s / 6, c = [lerp(last[0], e[0], t), lerp(last[1], e[1], t) - Math.sin(t * Math.PI) * 1.1, lerp(last[2], e[2], t)], L = Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2]); f.box('#1c1c1c', .035, .035, L, (c[0] + p[0]) / 2, (c[1] + p[1]) / 2, (c[2] + p[2]) / 2, -Math.asin((c[1] - p[1]) / L), Math.atan2(c[0] - p[0], c[2] - p[2]), 0); p = c; } } last = e; }
-  // roadside shrine (proskynitari)
-  for (const [x, z] of [[-20, 640], [70, 210]]) { const p = free(x, z, .7), y = G(p.x, p.z); f.box('#e9e6dc', .5, 1.2, .5, p.x, y + .5, p.z); f.box('#f4f2ea', .7, .6, .6, p.x, y + 1.35, p.z); f.box('#ffcf6a', .34, .36, .05, p.x, y + 1.35, p.z + .3); f.geo(new THREE.ConeGeometry(.6, .4, 4), '#a5482f', p.x, y + 1.85, p.z, 0, .785, 0); f.box('#333', .04, .35, .04, p.x, y + 2.2, p.z); f.box('#333', .2, .04, .04, p.x, y + 2.25, p.z); addCircle(p.x, p.z, .45); }
-  scene.add(f.mesh());
-  // festival lanterns, revealed for the finale
-  const l = new MB(), bulbs = new MB(); for (let k = 0; k < 7; k++) { const a = k / 7 * TAU, ex = tx + 9 + Math.cos(a) * 15, ez = tz + 10 + Math.sin(a) * 12; for (let s = 0; s <= 12; s++) { const t = s / 12, x = lerp(tx, ex, t), z = lerp(tz, ez, t), y = ty + lerp(7, 4.6, t) - Math.sin(t * Math.PI) * 1.1; bulbs.sph(['#ff5d4a', '#ffd23e', '#4ac3ff', '#7dff7a'][s % 4], .13, x, y, z); } l.cyl('#5d4631', .07, .09, 5, ex, G(ex, ez) + 2.3, ez); }
-  props.party = new THREE.Group(); props.party.add(l.mesh(), new THREE.Mesh(bulbs.build(), new THREE.MeshBasicMaterial({ vertexColors: true }))); props.party.visible = false; scene.add(props.party); props.square = { x: tx + 9, z: tz + 10 };
-}
-
+export { props, buildProps } from './props.js';
