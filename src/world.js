@@ -190,7 +190,7 @@ export function buildSky(scene) {
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }` })); dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome);
-  const sun = new THREE.DirectionalLight(0xffffff, 3), hemi = new THREE.HemisphereLight(0xbfd8ff, 0x5a5238, 1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 10, far: 700 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .12;
+  const sun = new THREE.DirectionalLight(0xffffff, 3), hemi = new THREE.HemisphereLight(0xbfd8ff, 0x5a5238, 1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 10, far: 700 }); sun.shadow.bias = -.00012; sun.shadow.normalBias = .05;
   scene.add(sun, sun.target, hemi); scene.fog = new THREE.FogExp2(0xbcd, .00019); Object.assign(sky, { U, sun, hemi, scene, dome });
 }
 const K = [[0, '#050a1c', '#0d1730', '#000000', .10, '#8fa8ff', .32], [5, '#0a1430', '#2a3050', '#1a1010', .12, '#8fa8ff', .35], [6.3, '#3a5a94', '#e0a080', '#d06a30', 1.5, '#ffb070', .75], [8, '#3f78c0', '#c0d2de', '#806040', 3.0, '#ffe6c0', 1.15], [13, '#2f6cbd', '#b4d0e6', '#504030', 3.6, '#fff6e6', 1.3], [17.5, '#3a70b4', '#d4ccb8', '#906030', 3.1, '#ffdca6', 1.1], [19.6, '#3c4c86', '#ee9460', '#ff6a20', 1.5, '#ff9a58', .7], [20.8, '#131c40', '#40345a', '#30141a', .16, '#8fa8ff', .38], [24, '#050a1c', '#0d1730', '#000000', .10, '#8fa8ff', .32]], c1 = new THREE.Color(), c2 = new THREE.Color();
@@ -198,7 +198,7 @@ export function updateSky(dt, focus) {
   sky.t = (sky.t + dt * 24 / 1500) % 24; const t = sky.t; let i = 0; while (K[i + 1][0] <= t) i++; const a = K[i], b = K[i + 1], f = (t - a[0]) / (b[0] - a[0]), U = sky.U, mx = (o, k) => o.copy(c1.set(a[k])).lerp(c2.set(b[k]), f);
   mx(U.top.value, 1); mx(U.hor.value, 2); mx(U.glow.value, 3); sky.night = U.night.value = W.uniforms.uNight.value = 1 - smooth(5.2, 6.8, t) + smooth(19.4, 20.8, t);
   const day = t > 5.6 && t < 20.4, ph = day ? (t - 5.6) / 14.8 * Math.PI : ((t > 12 ? t - 20.4 : t + 3.6) / 9.2) * Math.PI; sky.sunDir.set(Math.cos(ph), Math.sin(ph) * .95 + .07, .42).normalize(); U.sun.value.copy(sky.sunDir);
-  sky.sun.intensity = lerp(a[4], b[4], f); mx(sky.sun.color, 5); sky.hemi.intensity = lerp(a[6], b[6], f) * 2.1; sky.hemi.color.copy(U.top.value).lerp(c1.set('#ffffff'), .45);
+  sky.sun.intensity = lerp(a[4], b[4], f); mx(sky.sun.color, 5); sky.hemi.intensity = lerp(a[6], b[6], f) * 2.1 + sky.night * .35; sky.hemi.color.copy(U.top.value).lerp(c1.set('#ffffff'), .45);
   const s = 150 / 2048 * 4, fx = Math.round(focus.x / s) * s, fz = Math.round(focus.z / s) * s; sky.sun.target.position.set(fx, focus.y, fz); sky.sun.position.copy(sky.sun.target.position).addScaledVector(sky.sunDir, 350);
   sky.scene.fog.color.copy(U.hor.value).lerp(U.top.value, .1); const w = W.wu; w.uSun.value.copy(sky.sunDir); w.uSunC.value.copy(sky.sun.color).multiplyScalar(Math.min(1, sky.sun.intensity / 3)); w.uSky.value.copy(U.hor.value).lerp(U.top.value, .5); w.uFog.value.copy(sky.scene.fog.color); w.uD.value = sky.scene.fog.density;
 }

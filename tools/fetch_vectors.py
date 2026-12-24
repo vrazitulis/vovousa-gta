@@ -3,7 +3,8 @@ from shapely import wkb
 from shapely.geometry import mapping
 from concurrent.futures import ThreadPoolExecutor
 out=sys.argv[1]
-s3=fs.S3FileSystem(anonymous=True,region='us-west-2',proxy_options=os.environ['HTTPS_PROXY'],tls_ca_file_path='/root/.ccr/ca-bundle.crt')
+opt={k:v for k,v in (('proxy_options',os.environ.get('HTTPS_PROXY')),('tls_ca_file_path',os.environ.get('SSL_CERT_FILE'))) if v}
+s3=fs.S3FileSystem(anonymous=True,region='us-west-2',**opt)
 x0,y0,x1,y1=20.98,39.89,21.11,39.99
 def scan(p):
     for a in range(4):
