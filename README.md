@@ -20,11 +20,18 @@ Then go to <http://localhost:8000>. It needs WebGL 2. Opening `index.html` strai
 | E | talk, take, get in or out of a vehicle (Enter also works for vehicles) |
 | Left click · 1–3 | slap · choose weapon |
 | R · H · V · M | radio · horn · view · map |
-| Esc | pause |
+| J | jobs: open, locked and done, with the way to each |
+| Esc | pause, save, load |
 
 **On a phone or tablet:** the left thumb walks or steers, and pushing the stick to its edge runs. The right thumb looks around. The buttons change with what you are doing: Talk, Get in, Jump and Slap on foot, pedals, handbrake, horn and radio in a vehicle. Tap the radar for the map (pinch to zoom) and the weapon name to switch weapons. The game follows whichever input you used last, so a tablet with a keyboard works too.
 
-Progress is saved in the browser after each mission.
+### Saved games
+
+The game saves by itself: every 20 seconds if something changed, after each mission, when you get in or out of a vehicle or a building, when you pause, and when you leave the page. *Continue* on the title screen puts you back where you were, in the vehicle you were driving. A mission is saved as it was at its start and is offered again.
+
+The pause menu has three slots of your own, and *Copy save code* or *Save as file* to move a game to another browser or phone. Saves live in the browser's `localStorage`. If that is blocked or full, the game falls back to one small cookie, then to the open tab, and says so. Damaged saves are put aside and the previous copy is used. Graphics, sound, view and radio station are kept per device and are not part of a save.
+
+Code that has its own state to keep registers it: `persist.name = { get: () => json, set: json => {} }` (`src/game.js`).
 
 ## What is real and what is not
 
@@ -96,6 +103,8 @@ python3 tools/bake.py <vectors_dir> <rasters_dir> data
 - `src/actors.js`: behaviour and vehicle physics
 - `src/game.js`: player, villagers, police, traffic, camera
 - `src/missions.js`: cast, dialogue and missions
+- `src/save.js`: saved games: format, storage, restoring
+- `src/menu.js`: jobs, saved games, title screen
 - `src/touch.js`: touch controls
 - `src/ui.js`, `src/audio.js`, `src/main.js`: interface, synthesised sound and radio, start-up and input
 - `tests/bots.js`: bots that play each mission. Load it into the page, then run `await bots.run('pita', true)`.
