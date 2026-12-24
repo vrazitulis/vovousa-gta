@@ -1,0 +1,265 @@
+"""Bake real geodata -> compact game assets.  usage: bake.py <vectors_dir> <rasters_dir> <out_dir>
+Local frame: origin = the 1748 stone bridge, +x east, +z SOUTH, metres. Playable square 4096 m, centre z=+1000."""
+import numpy as np, json, sys, zlib, struct, math
+from PIL import Image
+from pyproj import Transformer
+from shapely.geometry import shape, Polygon, LineString, Point, box
+from shapely.ops import linemerge, unary_union
+from shapely.strtree import STRtree
+from shapely import affinity
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates, maximum_filter, minimum_filter, uniform_filter
+V,R,O=sys.argv[1:4]
+LON,LAT=21.04905,39.93695
+T=Transformer.from_crs("EPSG:4326",f"+proj=tmerc +lat_0={LAT} +lon_0={LON} +k=1 +ellps=WGS84 +units=m",always_xy=True)
+def P(c):
+    x,y=T.transform(c[0],c[1]); return (x,-y)
+X0,Z0,N,C=-2048.,-1048.,2049,2.
+L=lambda n:json.load(open(f'{V}/{n}.json')); nm=lambda r:(r.get('names') or {}).get('primary')
+gx=X0+np.arange(N)*C; gz=Z0+np.arange(N)*C; GX,GZ=np.meshgrid(gx,gz)
+play=box(X0+4,Z0+4,X0+4092,Z0+4092)
+smooth=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+def png(path,a):   # 8-bit gray, filter 0 -> trivially decodable without canvas
+    a=np.asarray(a,'uint8'); raw=b''.join(b'\0'+r.tobytes() for r in a)
+    ch=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))
+    open(path,'wb').write(b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',a.shape[1],a.shape[0],8,0,0,0,0))+ch(b'IDAT',zlib.compress(raw,9))+ch(b'IEND',b''))
+
+# ---------- bare-earth terrain: Copernicus DSM minus canopy ----------
+chm=np.load(R+'/chm.npy'); cop=np.load(R+'/cop.npy')
+cb=gaussian_filter(chm,14)
+H=map_coordinates(cop,[(GZ-(1000-2300))/10,(GX+2300)/10],order=3)-0.7*cb[::2,::2]
+H=gaussian_filter(H,5)
+hs=lambda x,z,A=None:map_coordinates(H if A is None else A,[(np.atleast_1d(z)-Z0)/C,(np.atleast_1d(x)-X0)/C],order=1,mode='nearest')
+
+# ---------- helpers on polylines ----------
+def dens(pts,st=2.):
+    l=LineString(pts); n=max(2,int(l.length/st)+1); return np.array([l.interpolate(t).coords[0] for t in np.linspace(0,l.length,n)])
+def dist(lines,rad,vals=None):
+    """min distance grid to polylines [(pts,hw)], optional per-vertex value of nearest"""
+    D=np.full((N,N),1e3,'f4'); W=np.zeros((N,N),'f4')
+    for k,(pts,hw) in enumerate(lines):
+        for i in range(len(pts)-1):
+            a,b=pts[i],pts[i+1]
+            i0=max(0,int((min(a[0],b[0])-rad-X0)/C)); i1=min(N,int((max(a[0],b[0])+rad-X0)/C)+2)
+            j0=max(0,int((min(a[1],b[1])-rad-Z0)/C)); j1=min(N,int((max(a[1],b[1])+rad-Z0)/C)+2)
+            if i0>=i1 or j0>=j1: continue
+            x,z=GX[j0:j1,i0:i1],GZ[j0:j1,i0:i1]; dx,dz=b[0]-a[0],b[1]-a[1]; q=dx*dx+dz*dz or 1e-9
+            t=np.clip(((x-a[0])*dx+(z-a[1])*dz)/q,0,1); d=np.hypot(x-a[0]-t*dx,z-a[1]-t*dz)-hw
+            m=d<D[j0:j1,i0:i1]; D[j0:j1,i0:i1][m]=d[m]
+            if vals is not None: W[j0:j1,i0:i1][m]=(vals[k][i]*(1-t)+vals[k][i+1]*t)[m]
+    return (D,W) if vals is not None else D
+
+# ---------- roads ----------
+HW={'secondary':3.3,'unclassified':2.4,'residential':1.9,'service':1.7,'track':1.7,'path':.7,'footway':.7,'steps':.8,'pedestrian':1.5}
+roads=[]
+for r in L('segment'):
+    if r['subtype']!='road': continue
+    g=LineString([P(c) for c in r['geometry']['coordinates']]).intersection(play)
+    for p in (g.geoms if hasattr(g,'geoms') else [g]):
+        if p.geom_type=='LineString' and p.length>3: roads.append(dict(c=r['class'],n=nm(r),p=np.array(p.coords)))
+print('roads',len(roads))
+
+# ---------- the Aoos ----------
+rv=[LineString([P(c) for c in r['geometry']['coordinates']]) for r in L('water') if r['class']=='river' and r['geometry']['type']=='LineString']
+m=linemerge(rv); m=max(m.geoms,key=lambda g:g.intersection(play).length) if hasattr(m,'geoms') else m
+m=m.intersection(play.buffer(3)); m=max(m.geoms,key=lambda g:g.length) if hasattr(m,'geoms') else m
+rp=dens(m.coords,4.)
+rp=np.c_[gaussian_filter1d(rp[:,0],2,mode='nearest'),gaussian_filter1d(rp[:,1],2,mode='nearest')]
+if rp[0,1]<rp[-1,1]: rp=rp[::-1]      # flows south -> north
+s=np.r_[0,np.cumsum(np.hypot(*np.diff(rp,axis=0).T))]
+low=minimum_filter(H,15); prof=hs(rp[:,0],rp[:,1],low)-1.3
+prof=np.minimum.accumulate(prof); prof=gaussian_filter1d(prof,14,mode='nearest')
+rl=LineString(rp); weirs=[]
+for r in L('infrastructure'):
+    if r['class']=='weir':
+        c=LineString([P(c) for c in r['geometry']['coordinates']]).centroid
+        if play.contains(c):
+            w=rl.project(c); weirs.append(w); prof=prof+.55*np.sign(w-s+1e-6)*np.exp(-np.abs(s-w)/70)
+prof=np.minimum.accumulate(prof)
+# half width: from bare gravel in the canopy + base
+rw=np.full(len(rp),7.5); rw+=2.2*np.sin(s/47)+1.4*np.sin(s/19+1); rw=np.where(np.hypot(rp[:,0],rp[:,1])<60,np.minimum(rw,7),rw); rw=gaussian_filter1d(rw,6)
+print('river',len(rp),round(s[-1]),'m',prof[0],prof[-1],'weirs',[round(w) for w in weirs])
+
+# ---------- streams ----------
+streams=[]
+for r in L('water'):
+    if r['class']=='stream':
+        g=LineString([P(c) for c in r['geometry']['coordinates']]).intersection(play)
+        for p in (g.geoms if hasattr(g,'geoms') else [g]):
+            if p.geom_type=='LineString' and p.length>25:
+                q=dens(p.coords,4.); h=hs(q[:,0],q[:,1])
+                if h[0]<h[-1]: q=q[::-1];h=h[::-1]
+                streams.append(dict(n=nm(r),p=q,big=nm(r)=='Ασπρόρεμα'))
+
+# ---------- grade roads into the slope ----------
+order=[('track','path','footway','steps'),('service','residential','pedestrian','unclassified'),('secondary',)]
+for cl in order:
+    ls=[];vs=[]
+    for r in roads:
+        if r['c'] in cl and r['c'] not in('path','footway','steps'):
+            q=dens(r['p'],3.); h=hs(q[:,0],q[:,1]); sm=gaussian_filter1d(h,6,mode='nearest')
+            t=np.minimum(np.arange(len(h)),np.arange(len(h))[::-1])/8; t=np.clip(t,0,1)
+            ls.append((q,HW[r['c']])); vs.append(h*(1-t)+sm*t)
+    if ls:
+        D,W=dist(ls,14,vs); w=1-smooth(.6,7,D); H=H*(1-w)+W*w
+H=np.where(True,gaussian_filter(H,.8),H)
+
+# ---------- buildings ----------
+church=None; B=[]
+raw=[]
+for r in L('building'):
+    g=shape(r['geometry']); g=max(g.geoms,key=lambda a:a.area) if g.geom_type=='MultiPolygon' else g
+    p=Polygon([P(c) for c in g.exterior.coords]).buffer(0)
+    if p.geom_type!='Polygon' or p.area<12 or not play.contains(p.centroid): continue
+    raw.append((r,p))
+raw.sort(key=lambda t:(t[0]['sources'][0]['dataset']!='OpenStreetMap',-t[1].area)); keep=[]
+roadU=unary_union([LineString(r['p']).buffer(HW[r['c']]*.75) for r in roads if r['c'] not in('path',)])
+for r,p in raw:
+    if any(p.intersection(q).area>.15*p.area for _,q in keep): continue
+    keep.append((r,p))
+def rects(p):
+    mr=p.minimum_rotated_rectangle; c=np.array(mr.exterior.coords)[:4]; e=c[1]-c[0]; f=c[2]-c[1]
+    if np.hypot(*e)<np.hypot(*f): e=f
+    an=math.atan2(e[1],e[0]); o=p.centroid; q=affinity.rotate(p,-math.degrees(an),origin=o)
+    out=[]; rest=q
+    for _ in range(3):
+        if rest.is_empty or rest.area<14 or (out and rest.area<.12*p.area): break
+        xs=sorted({round(x,1) for g in (rest.geoms if hasattr(rest,'geoms') else [rest]) for x,_ in g.exterior.coords}|{round(x,1) for x,_ in q.exterior.coords})
+        ys=sorted({round(y,1) for g in (rest.geoms if hasattr(rest,'geoms') else [rest]) for _,y in g.exterior.coords}|{round(y,1) for _,y in q.exterior.coords})
+        if len(xs)>14: xs=list(np.linspace(xs[0],xs[-1],12))
+        if len(ys)>14: ys=list(np.linspace(ys[0],ys[-1],12))
+        best=None
+        for i,a in enumerate(xs):
+            for b in xs[i+1:]:
+                if b-a<2.2: continue
+                for j,c0 in enumerate(ys):
+                    for d in ys[j+1:]:
+                        if d-c0<2.2: continue
+                        A=(b-a)*(d-c0); k=box(a,c0,b,d)
+                        gain=k.intersection(rest).area-2.2*(A-k.intersection(q).area)-.02*A
+                        if best is None or gain>best[0]: best=(gain,a,c0,b,d)
+        if best is None or best[0]<8: break
+        _,a,c0,b,d=best; out.append((a,c0,b,d)); rest=rest.difference(box(a,c0,b,d).buffer(.3))
+    if not out: a,c0,b,d=q.bounds; out=[(a,c0,b,d)]
+    res=[]
+    for a,c0,b,d in out:
+        cc=affinity.rotate(Point((a+b)/2,(c0+d)/2),math.degrees(an),origin=o)
+        res.append([round(cc.x,2),round(cc.y,2),round((b-a)/2,2),round((d-c0)/2,2),round(an,4)])
+    return res
+rng=np.random.default_rng(1748)
+pads=[]
+for r,p in keep:
+    p=p.simplify(.35); p=Polygon(p.exterior) if p.exterior.is_ccw else Polygon(list(p.exterior.coords)[::-1])
+    c=np.array(p.exterior.coords)[:-1]; h=hs(c[:,0],c[:,1]); cx,cz=p.centroid.x,p.centroid.y
+    n=nm(r); k='house'
+    if r.get('class')=='church': k='church'
+    elif n and 'Υδροκίνησης' in n: k='museum'
+    elif n and 'αταφ' in n: k='refuge'
+    elif r.get('class') in('hut','shelter','farm') or p.area<28: k='shed'
+    lv=1 if k in('shed',) else (2 if p.area<230 else 2); 
+    if k=='house' and h.max()-h.min()<1.2 and rng.random()<.25: lv=1
+    if k=='house' and p.area>150 and rng.random()<.3: lv=3
+    y=float(np.mean(h)*.5+h.max()*.5); pads.append((p,y))
+    B.append(dict(k=k,n=n,p=np.round(c,2).tolist(),r=rects(p),y=y,lo=float(h.min()),lv=lv,roof=int(rng.choice([0,1,2],p=[.5,.27,.23])),wall=int(rng.choice([0,1,2],p=[.6,.28,.12])),s=int(rng.integers(1e6))))
+print('buildings',len(B),[ (b['k'],b['n']) for b in B if b['n']])
+allR=dist([(dens(r['p'],6),HW[r['c']]) for r in roads if r['c'] not in('path','footway','steps')],16)
+for p,y in pads:
+    a,b,c,d=p.buffer(5).bounds; i0,i1,j0,j1=int((a-X0)/C),int((c-X0)/C)+2,int((b-Z0)/C),int((d-Z0)/C)+2
+    for j in range(max(j0,0),min(j1,N)):
+        for i in range(max(i0,0),min(i1,N)):
+            dd=p.distance(Point(gx[i],gz[j])); w=.55*(1-min(1,dd/4))*float(smooth(.3,3.5,allR[j,i])); H[j,i]=H[j,i]*(1-w)+(y-.15)*w
+
+# ---------- plaza ----------
+plaza=[Polygon([P(c) for c in r['geometry']['coordinates'][0]]) for r in L('land_use') if r['class']=='plaza'][0]
+pv=np.array(plaza.exterior.coords)[:-1]; rq=np.array([[28,-27],[36.5,-10.7],[52,5],[68,22]]); q=np.r_[pv,rq,rq]; A=np.c_[q,np.ones(len(q))]  # gently tilted plane through the square and the road beside it
+pl=np.linalg.lstsq(A,hs(q[:,0],q[:,1]),rcond=None)[0]; print('plaza plane',pl); py=float(pl@[plaza.centroid.x,plaza.centroid.y,1])
+for j in range(N):
+    if abs(gz[j]-plaza.centroid.y)>60: continue
+    for i in np.where(np.abs(gx-plaza.centroid.x)<60)[0]:
+        w=1-min(1,plaza.distance(Point(gx[i],gz[j]))/8); w=w*w*(3-2*w); H[j,i]=H[j,i]*(1-w)+float(pl@[gx[i],gz[j],1])*w
+
+# ---------- bridges ----------
+bridges=[]
+for r in L('infrastructure'):
+    if r['class']=='bridge' and r['geometry']['type']=='LineString':
+        q=LineString([P(c) for c in r['geometry']['coordinates']])
+        if play.contains(q): bridges.append(dict(n=nm(r),p=np.array(q.coords),k='stone' if nm(r) and 'Βωβούσας' in nm(r) else 'foot' if nm(r) and 'Πουντ' in nm(r) else 'road'))
+for r in roads:   # any other crossing of the Aoos gets a plain timber/concrete bridge
+    x=LineString(r['p']).intersection(rl)
+    for q in (x.geoms if hasattr(x,'geoms') else [] if x.is_empty else [x]):
+        if q.geom_type!='Point': continue
+        near=[b for b in bridges if LineString(b['p']).distance(q)<14]
+        if not near:
+            l=LineString(r['p']); t=l.project(q); a,b=l.interpolate(max(0,t-14)),l.interpolate(min(l.length,t+14))
+            bridges.append(dict(n=None,p=np.array([a.coords[0],b.coords[0]]),k='foot' if r['c'] in('path','footway') else 'road')); print('extra bridge',r['c'],q)
+# ---------- carve water ----------
+sl=[];sv=[]
+for t in streams:
+    h=hs(t['p'][:,0],t['p'][:,1]); y=np.minimum.accumulate(h)-(.9 if t['big'] else .55); t['y']=y; t['w']=2.6 if t['big'] else 1.1
+    sl.append((t['p'],t['w'])); sv.append(y)
+roadD=dist([(dens(r['p'],6),HW[r['c']]) for r in roads if r['c'] not in('path','footway','steps')],16)
+D,W=dist(sl,9,sv); bed=W-.45+np.maximum(0,D)*.55; w=(1-smooth(1.5,6,D))*smooth(.2,2.2,roadD); H=H*(1-w)+np.minimum(H,bed)*w; streamD=D
+D=np.full((N,N),1e3);W=np.zeros((N,N));
+Dc,W=dist([(rp,0)],42,[prof]); _,RW=dist([(rp,0)],42,[rw]); riverD=Dc-RW
+inside=W-.25-1.35*np.clip(1-(Dc/np.maximum(RW,1))**2,0,1)
+bank=np.maximum(H,W+.35+np.clip(riverD,0,12)*.12); t=smooth(0,9,riverD); bank=(W+.1)*(1-t)+bank*t
+H=np.where(Dc>40,H,np.where(riverD<0,inside,bank))
+for b in bridges:
+    q=b['p']; e=[float(hs(*q[0])[0]),float(hs(*q[-1])[0])]; near=[k for k in range(len(rp)) if np.hypot(*(rp[k]-q.mean(0)))<25]
+    b['w']=float(prof[near[0]]) if near else min(e)-2
+    d=q[-1]-q[0]; l=np.hypot(*d); u=d/l; ext=8 if b['k']!='stone' else 9
+    a0,a1=q[0]-u*ext,q[-1]+u*ext
+    b['a']=[round(float(v),2) for v in a0]; b['b']=[round(float(v),2) for v in a1]; b['ya']=float(hs(*a0)[0]); b['yb']=float(hs(*a1)[0]); print('bridge',b['k'],b['n'],round(l),b['a'],b['b'],round(b['ya'],1),round(b['yb'],1),'water',round(b['w'],1))
+H=np.maximum(H,H.min())
+h0=float(math.floor(H.min())); q=np.round((H-h0)/.03).astype('int64'); print('H',H.min(),H.max())
+r=q.copy(); r[:,1:]-=q[:,:-1]; r2=r.copy(); r2[1:]-=r[:-1]   # 2-D gradient predictor
+zz=np.where(r2>=0,2*r2,-2*r2-1).astype('int64'); print('resid max',zz.max()); assert zz.max()<65536
+png(O+'/height.png',np.vstack([zz&255,zz>>8]))
+
+# ---------- masks ----------
+enc=lambda d,k=12.:np.clip(128-d*k,0,255)
+asph=dist([(dens(r['p'],6),HW[r['c']]) for r in roads if r['c'] in('secondary','unclassified')],14)
+cob=dist([(dens(r['p'],6),HW[r['c']]) for r in roads if r['c'] in('residential','service','pedestrian')],14)
+dirt=dist([(dens(r['p'],6),HW[r['c']]) for r in roads if r['c'] in('track','path','footway','steps')],14)
+mask=np.zeros((N,N),bool)
+from PIL import ImageDraw
+im=Image.new('L',(N,N)); ImageDraw.Draw(im).polygon([((x-X0)/C,(z-Z0)/C) for x,z in plaza.exterior.coords],fill=1); pm=np.array(im)>0
+cob=np.where(pm,-6,cob)
+fd=np.clip(gaussian_filter(chm,3)[::2,::2]*22,0,255)
+Image.fromarray(np.dstack([enc(asph),enc(np.minimum(cob,99)),fd])[:2048,:2048].astype('uint8')).save(O+'/maskA.png',optimize=True)
+wet=np.minimum(riverD,streamD+1.0)
+Image.fromarray(np.dstack([enc(wet,8),enc(dirt),np.zeros((N,N))])[:2048,:2048].astype('uint8')).save(O+'/maskB.png',optimize=True)
+def tone(a):
+    f=a.astype('f4')/255; f=np.clip(f*1.75+.01,0,1)**.92; return (f*255).astype('uint8')
+Image.fromarray(tone(np.load(R+'/tci.npy').transpose(1,2,0)[:1024,:1024])).save(O+'/sat.jpg',quality=88)
+Image.fromarray(tone(np.load(R+'/tcifar.npy').transpose(1,2,0)[:1024,:1024])).save(O+'/satfar.jpg',quality=85)
+
+# ---------- far mountains (60 m -> 120 m) ----------
+F=np.max([np.load(f'{R}/far_{a}_{b}.npy') for a,b in((39,20),(39,21),(40,20),(40,21))],axis=0); print('far',F.shape,F.min(),F.max())
+F=gaussian_filter(F,.8)[::2,::2]; q=np.round(F).astype(int); png(O+'/far.png',np.vstack([q&255,q>>8]))
+
+# ---------- trees: local maxima of the 1 m canopy model ----------
+g=gaussian_filter(chm,.6); pk=(g==maximum_filter(g,size=5))&(chm>3.2); jj,ii=np.where(pk); x=-2048.+ii; z=-1048.+jj; h=chm[pk]
+nd=lambda n:(lambda r,i:(i-r)/(i+r+1))(np.load(f'{R}/{n}_B04.npy'),np.load(f'{R}/{n}_B08.npy'))
+at=lambda A:A[np.clip(((z+1048)/8).astype(int),0,512),np.clip(((x+2048)/8).astype(int),0,512)]
+sN,wN,pN=nd('sum'),nd('win'),nd('spr'); evg=np.minimum(at(wN),at(pN))/np.maximum(at(sN),.2)
+print('peaks',len(x),'evergreen ratio pct',np.percentile(evg,[5,25,50,75,95]))
+gi=lambda A:A[np.clip(((z-Z0)/C).round().astype(int),0,N-1),np.clip(((x-X0)/C).round().astype(int),0,N-1)]
+ok=(gi(np.minimum(np.minimum(asph,cob),dirt))>1.3)&(gi(riverD)>.5)&(gi(streamD)>.3)&(x>X0+6)&(x<X0+4090)&(z>Z0+6)&(z<Z0+4090)
+tr=STRtree([p.buffer(1.6) for _,p in keep]+[plaza.buffer(2)]+[LineString([b['a'],b['b']]).buffer(6) for b in bridges])
+hit=np.unique(tr.query([Point(a,b) for a,b in zip(x,z)],predicate='intersects')[0]); ok[hit]=False
+x,z,h,evg=x[ok],z[ok],h[ok],evg[ok]; el=hs(x,z)
+near=np.hypot(x,z-200); jit=rng.random(len(x)); thin=(near<900)|(jit<min(1,190000/len(x))); x,z,h,evg,el=[a[thin] for a in(x,z,h,evg,el)]
+ty=np.where(evg<.62,1,0); ty=np.where((ty==0)&(el>1350)&(rng.random(len(x))<.45),2,ty); lowr=np.abs(gi(riverD))<14; ty=np.where(lowr,1,ty)  # 0 black pine,1 broadleaf,2 fir/bosnian pine
+x=x+rng.uniform(-.4,.4,len(x)); z=z+rng.uniform(-.4,.4,len(x))
+ci=np.clip(((x-X0)//128).astype(int),0,31); cj=np.clip(((z-Z0)//128).astype(int),0,31); c=cj*32+ci; o=np.argsort(c,kind='stable')
+cnt=np.bincount(c,minlength=1024); dx=((x-X0)%128*2); dz=((z-Z0)%128*2)
+M=len(o); W_=512; rows=math.ceil(M/W_); pad=lambda a:np.r_[a,np.zeros(rows*W_-M)].reshape(rows,W_)
+png(O+'/trees.png',np.vstack([pad(dx[o]),pad(dz[o]),pad(np.clip(h[o]*6,0,255)),pad(ty[o])])); print('trees',M,np.bincount(ty))
+
+rd=lambda a,n=2:np.round(np.asarray(a,float),n).tolist()
+pois=[dict(n=nm(r),k=r['class'],p=rd(P(r['geometry']['coordinates'])),e=r.get('elevation')) for r in L('land')+L('infrastructure')+L('water') if r['geometry']['type']=='Point' and (play.contains(Point(P(r['geometry']['coordinates']))) or r['class']=='peak')]
+world=dict(x0=X0,z0=Z0,n=N,c=C,h0=h0,hq=.03,treeRows=rows,treeN=M,treeCounts=cnt.tolist(),far=dict(half=15360,n=F.shape[0]),
+ roads=[dict(c=r['c'],n=r['n'],p=rd(r['p'],1)) for r in roads],river=dict(p=rd(rp,1),y=rd(prof),w=rd(rw,1),weirs=rd(weirs,1)),
+ streams=[dict(n=t['n'],p=rd(t['p'],1),y=rd(t['y']),w=t['w']) for t in streams],plaza=rd(np.array(plaza.exterior.coords)[:-1]),plazaY=py,
+ bridges=[dict(k=b['k'],n=b['n'],a=b['a'],b=b['b'],ya=rd(b['ya']),yb=rd(b['yb']),w=rd(b['w'])) for b in bridges],pois=pois,buildings=[{**b,'y':round(b['y'],2),'lo':round(b['lo'],2)} for b in B])
+json.dump(world,open(O+'/world.json','w'),ensure_ascii=False,separators=(',',':'))

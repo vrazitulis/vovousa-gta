@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grand Theft Agrotiko: Vovousa</title>
+<meta name="claude:search" content="Grand Theft Agrotiko: Vovousa, a small open-world 3D comedy game in the style of GTA, set in a geographically accurate model of the mountain village of Vovousa in Epirus, Greece. The player walks, drives pickups, tractors and donkeys, talks to villagers and plays nine funny Greek and Aromanian (Vlach) missions.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,500;0,700;0,800;1,500&family=Oi&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="view"></div>
+<div id="hud">
+  <div id="bubs"></div>
+  <div id="tr"><div id="clock">09:00</div><div id="money">€0</div><div id="heat"><div id="stars"></div><small>gossip level</small></div><div id="weapon">Fists</div></div>
+  <div id="bl"><canvas id="radar" width="260" height="200"></canvas><div class="life"><i id="hp"></i></div><div class="life v" id="vhpw" hidden><i id="vhp"></i></div></div>
+  <div id="help" hidden></div><div id="meters"></div><div id="zone"></div><div id="veh"></div>
+  <div id="obj" hidden></div><div id="prompt" hidden></div><div id="big" hidden></div><div id="hurt"></div>
+  <div id="dance" hidden><div id="dmsg">Find the beat…</div><div id="lanes"></div><div id="dscore"></div></div>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="tb"><button id="tR">Radio</button><button id="tM">Map</button><button id="tP">Pause</button><button id="tE">Talk</button><button id="tF">Car</button><button id="tJ">Jump</button><button id="tA">Slap</button></div>
+</div>
+<div id="dlg" hidden><div id="dbox"><h3><span id="dname"></span> <small id="dgr"></small></h3><p id="dtext"></p><div id="dopts"></div><span id="dnext">E or click to continue</span></div></div>
+<div id="map" hidden><canvas id="mapc"></canvas><div class="mbar"><span>Drag to move, click to set a waypoint</span><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button><button id="mapx">Close</button></div></div>
+<div id="fade"></div>
+<div id="load"><div class="logo"><span>Grand Theft</span><b>Agrotiko</b><em>Βοβούσα</em></div><div id="lbar"><i id="bar"></i></div><p id="lmsg">Downloading one (1) mountain village…</p></div>
+<div id="menu" hidden>
+  <div class="logo"><span>Grand Theft</span><b>Agrotiko</b><em>Βοβούσα</em></div>
+  <p class="tag">Your grandfather left you a pickup, a view and a €3,000 coffee bill.</p>
+  <div class="btns"><button id="cont" class="pri" hidden>Continue</button><button id="play" class="pri">Play</button></div>
+  <dl class="keys"><div><dt>WASD</dt><dd>walk, drive</dd></div><div><dt>Mouse</dt><dd>look, slap</dd></div><div><dt>E</dt><dd>talk</dd></div><div><dt>F</dt><dd>get in or out</dd></div><div><dt>Shift</dt><dd>run</dd></div><div><dt>Space</dt><dd>jump, handbrake</dd></div><div><dt>R</dt><dd>radio</dd></div><div><dt>M</dt><dd>map</dd></div></dl>
+  <p class="cred">The village, river, roads, houses and trees come from real map, elevation and satellite data. The people are invented. Map data © OpenStreetMap contributors, Overture Maps, Microsoft · Elevation © DLR/Airbus, Copernicus · Canopy: Meta/WRI · Contains modified Copernicus Sentinel data 2024–2025.</p>
+</div>
+<div id="pause" class="sheet" hidden><div><h2>Διάλειμμα</h2><p id="pobj"></p><span id="objlog" hidden></span><div class="btns col"><button id="resume" class="pri">Back to the village</button><button id="quit" hidden>Abandon mission</button><button id="unstick">I am stuck in a wall</button></div><div class="row"><label>Graphics</label><button id="qual">High</button></div><div class="row"><label>Sound</label><button id="mute">On</button></div>
+<p class="small">WASD move · Shift run · Space jump or handbrake · E talk · F vehicle · click slap · 1–3 weapon · R radio · H horn · V view · M map</p></div></div>
+<div id="credits" class="sheet" hidden><div><h2>Τέλος</h2><p>You came for a house with no roof. You leave (you will not leave) with a donkey scandal, a bear on speaking terms, and a tab at the kafeneio.</p><p>The real Vovousa, <i>Bãiasa</i> in Vlach, sits on both banks of the Aoos in East Zagori. Its stone bridge has stood since 1748. The village was burned in October 1943 and rebuilt by the people who came back. If you ever go: order the coffee <i>sketo</i>, and when somebody asks whose you are, have an answer.</p><button id="crx" class="pri">Keep wandering</button></div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
