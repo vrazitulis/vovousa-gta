@@ -18,6 +18,7 @@ export async function loadWorld(prog) {
   W.pads = [[54, -110, 79.9, -88, 987.3, 3, 4, 5, 2], [80, -99, 83, -94, 988.5, 1, 4, 3, 1], [29, -91, 51, -86.6, 987.3, 1, 1, 1, 1], [-54, 66, -34, 82, 980.05, 4, 3, 3, 4], [-36, 58, -28, 79, 979.6, 3, .1, 3, 3]];
   for (const [x0, z0, x1, z1, y, bw, be, bn, bs] of W.pads) for (let j = Math.ceil((z0 - bn - B.z0) / C); B.z0 + j * C <= z1 + bs; j++) for (let i = Math.ceil((x0 - bw - B.x0) / C); B.x0 + i * C <= x1 + be; i++) { const x = B.x0 + i * C, z = B.z0 + j * C, d = Math.max((x0 - x) / bw, (x - x1) / be, (z0 - z) / bn, (z - z1) / bs, 0), k = 1 - d * d * (3 - 2 * d), q = j * N + i; if (d < 1) H[q] += (y - H[q]) * k; }
   for (const r of wj.roads) for (const p of r.p) if (p[0] > 56 && p[0] < 76 && Math.abs(p[1] + 88.5) < 1.2) p[1] = -94.2; // round the plane tree in the yard of St George
+  for (const r of wj.roads) { const near = p => Math.hypot(p[0] + 434, p[1] + 877) < 17.5, i = r.p.findIndex(near); if (i > 0) r.p.splice(i, r.p.filter(near).length, [-426, -871.6], [-434.3, -871.2], [-446, -873.5]); } // the footpath passes the door of Agia Paraskevi, not through its walls
   W.H = H; stampWater(); stampRoads(); buildGraph();
 }
 export function heightAt(x, z) {
