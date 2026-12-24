@@ -17,8 +17,7 @@ Then go to <http://localhost:8000>. It needs WebGL 2. Opening `index.html` strai
 | WASD / arrows | walk, drive |
 | Mouse | look |
 | Shift · Space | run · jump or handbrake |
-| E | talk, take |
-| F | get in or out of a vehicle |
+| E | talk, take, get in or out of a vehicle (Enter also works for vehicles) |
 | Left click · 1–3 | slap · choose weapon |
 | R · H · V · M | radio · horn · view · map |
 | Esc | pause |

@@ -8,9 +8,35 @@ import { carBody, wheelG, CARM, GLASSM } from './cars.js';
 export { animal, animBeast };
 
 // ---------- people ----------
+// One stride, measured in cycles from the moment the heel lands. The planted foot moves back exactly as fast as the body
+// moves forward, so it never slides; knees and hips follow from where the foot is.
+const sm = t => t * t * (3 - 2 * t), herm = (a, b, ma, mb, t) => { const q = t * t, c = q * t; return a * (2 * c - 3 * q + 1) + ma * (c - 2 * q + t) + b * (3 * q - 2 * c) + mb * (c - q); };
+const KEY = (ks, p) => { let i = 1; while (i < ks.length - 1 && ks[i][0] < p) i++; const [a, x] = ks[i - 1], [b, y] = ks[i]; return lerp(x, y, sm(clamp((p - a) / (b - a), 0, 1))); };
+const F = { z: 0, y: 0, a: 0 };
+function footAt(p, st, half, run, L) { // p phase 0..1, st share of the cycle on the ground, half: half the step on the ground
+  const s = p < st ? p / st * .5 : .5 + (p - st) / (1 - st) * .5; // 0-.5 planted, .5-1 in the air
+  const walk = KEY([[0, -.30], [.07, 0], [.27, 0], [.42, .38], [.5, .95], [.62, .75], [.80, .02], [.93, -.30], [1, -.30]], s), rn = KEY([[0, -.10], [.07, 0], [.22, .02], [.38, .42], [.5, 1.05], [.64, 1.25], [.82, .35], [.95, -.10], [1, -.10]], s), a = lerp(walk, rn, run);
+  if (p < st) { F.z = lerp(half, -half, p / st); F.y = 0; } else { const t = (p - st) / (1 - st), m = -2 * half * (1 - st) / st; F.z = herm(-half, half, m * .8, m * .5, t); F.y = lerp(.055 * Math.sin(Math.PI * t) + .045 * Math.sin(Math.PI * Math.min(1, t * 1.6)), (.20 + .16 * clamp(run * 2 - 1, 0, 1)) * Math.sin(Math.PI * Math.pow(t, .72)) ** 1.3 + .05 * Math.sin(Math.PI * t), run) * L.h; }
+  // lifting the heel turns the foot about its ball; landing toe-up turns it about the heel
+  const r = .125 * L.h, h = .045 * L.h, c = 1 - Math.cos(a), s1 = Math.sin(a); if (a > 0) { F.y += Math.max(0, r * s1 - L.ay * c); F.z += r * c + L.ay * s1; } else { F.y += Math.max(0, -h * s1 - L.ay * c); F.z += L.ay * s1 - h * c; } F.a = a; return F;
+}
+const BUSY = { sit: 1, drive: 1, ride: 1, swim: 1, dance: 1, play: 1, jump: 1, down: 0 }, POSED = { carry: 1, talk: 1, angry: 1 }, GA = { z: [0, 0], y: [0, 0], a: [0, 0] };
+/** Legs, hips and body bob for walking and running at v metres a second. Returns the height of the hips above standing. */
+function gait(u, o, dt, v, load) {
+  const L = u.leg, sc = L.h * (o.scale || 1), V = v / sc, run = sm(clamp((V - 1.9) / 1.3, 0, 1)), w = sm(clamp(V / .7, 0, 1)), sk = o.skirt ? .56 : 1, fast = clamp((V - 3) / 4, 0, 1);
+  const stride = Math.max(.45, lerp(lerp(.62, 1.52, clamp(V / 1.7, 0, 1)), lerp(2.25, 3.95, fast), run)) * sk, st = lerp(lerp(.66, .60, clamp(V / 1.8, 0, 1)), lerp(.40, .29, fast), run), half = stride * st / 2;
+  const p0 = u.gp || 0; u.gp = p0 + (V > .12 ? V / stride * dt : 0); if (Math.floor(u.gp * 2) !== Math.floor(p0 * 2)) u.step = 1; const p = u.gp % 1; let top = 9; const len = L.l1 + L.l2;
+  for (let i = 0; i < 2; i++) { const f = footAt((p + i * .5) % 1, st, half, run, L); GA.z[i] = f.z * w * L.h + (run * (-.075 - .035 * fast) + .012) * w; GA.y[i] = f.y * w * (o.skirt ? .8 : 1); GA.a[i] = f.a * w * (o.skirt ? .7 : 1); top = Math.min(top, GA.y[i] + Math.sqrt(Math.max(.01, (len * .996) ** 2 - GA.z[i] ** 2)) + ((p + i * .5) % 1 < st ? 0 : .05)); }
+  const std = L.hy - L.ay, c = Math.cos(4 * Math.PI * (p - st / 2)), bob = lerp(.016 * c, -lerp(.035, .042, fast) * c + .012, run) * w * L.h; let hip = std - .006 - (lerp(.022, .055, run) + load * .02) * w * L.h + bob; hip = Math.min(hip, top); u.hipY = u.hipY === undefined ? hip : damp(u.hipY, hip, 40, dt);
+  const J = u.J, kk = lerp(Math.min(1, dt * 14), 1, u.gw), s2 = Math.sin(TAU * p), c2 = Math.cos(TAU * p), wide = lerp(lerp(.115, .052, w), .028, run) * L.h, add = -Math.atan2(L.ax - wide, len), S = (n, x, y, z) => { const r = J[n].rotation; r.x += (x - r.x) * kk; r.y += (y - r.y) * kk; r.z += (z - r.z) * kk; };
+  const yaw = lerp(.09, .14, run) * w * c2, roll = lerp(.045, .05, run) * w * s2; S('hips', 0, -yaw, -roll);
+  for (let i = 0; i < 2; i++) { const l = i ? 'R' : 'L', q = i ? -1 : 1, z = GA.z[i], y = u.hipY - GA.y[i], d = clamp(Math.hypot(z, y), .3, len * .9985), f = Math.atan2(z, y), th = f + Math.acos(clamp((L.l1 ** 2 + d * d - L.l2 ** 2) / (2 * L.l1 * d), -1, 1)), sh = f - Math.acos(clamp((L.l2 ** 2 + d * d - L.l1 ** 2) / (2 * L.l2 * d), -1, 1)), hx = -(th - L.a1), kx = -(sh - L.a2) - hx; S('leg' + l, hx, yaw * .8 + q * .04 * (1 - run), q * add + roll); S('shin' + l, Math.max(-.05, kx), 0, 0); S('foot' + l, clamp(GA.a[i] - hx - kx, -.75, .9), q * .10 * (1 - run * .7), -q * add * .9); }
+  u.run = run; u.fast = fast; u.wk = w; u.s2 = s2; u.c2 = c2; u.yaw = yaw; u.roll = roll; return u.hipY - std;
+}
 /** st: {v speed, mode} modes: idle walk sit drive talk punch down dance swim jump play ride carry */
 export function animPerson(g, dt, s) {
-  const { J, o } = g.userData, u = g.userData, v = s.v || 0, m = s.mode || 'idle', k = Math.min(1, dt * 14), R = (n, x = 0, y = 0, z = 0) => { const r = J[n].rotation; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k; };
+  const { J, o } = g.userData, u = g.userData, v = s.v || 0, m = s.mode || 'idle', moving = !BUSY[m], R = (n, x = 0, y = 0, z = 0) => { const r = J[n].rotation; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k; };
+  u.gw = moving && v > .3 ? damp(u.gw || 0, 1, 7, dt) : damp(u.gw || 0, 0, 9, dt); const k = lerp(Math.min(1, dt * 14), 1, moving ? u.gw * .9 : 0);
   u.t = (u.t || u.ph) + dt; const t = u.t; let by = 0, bx = o.hunch || 0, bz = 0; let hx = 0, hy = 0;
   if (m === 'down') { u.fall = damp(u.fall || 0, 1, 9, dt); } else u.fall = damp(u.fall || 0, 0, 5, dt);
   if (m === 'sit' || m === 'drive' || m === 'ride') { by = m === 'ride' ? .92 - u.hip : .50 - u.hip; const sp = m === 'ride' ? .5 : .1; R('legL', -1.45, 0, sp); R('legR', -1.45, 0, -sp); const sh = m === 'ride' ? .9 : m === 'drive' ? .25 : 1.4; R('shinL', sh); R('shinR', sh); if (m === 'sit') { const q = Math.sin(t * .7) > .55; R('armL', -.7, 0, .1); R('foreL', -.9); R('armR', q ? -1.1 : -.7, 0, -.1); R('foreR', q ? -1.9 : -.9); } else { R('armL', -1.1 + (s.steer || 0) * .25, 0, -.12); R('armR', -1.1 - (s.steer || 0) * .25, 0, .12); R('foreL', -.35); R('foreR', -.35); } }
@@ -18,15 +44,15 @@ export function animPerson(g, dt, s) {
   else if (m === 'dance') { const a = (s.beat || t * 2) * Math.PI, c = Math.sin(a); by = Math.abs(c) * .07; R('legL', c > 0 ? -.75 * c : .1, 0, .06); R('shinL', c > 0 ? 1.1 * c : 0); R('legR', c < 0 ? .75 * c : .1, 0, -.06); R('shinR', c < 0 ? -1.1 * c : 0); R('armL', -.2, 0, 1.5 + Math.sin(a * .5) * .12); R('armR', -.2, 0, -1.5 - Math.sin(a * .5) * .12); R('foreL', -.9, 0, .5); R('foreR', -.9, 0, -.5); bz = Math.sin(a * .5) * .07; }
   else if (m === 'play') { R('armL', -.95, 0, -.35); R('armR', -.95, 0, .3); R('foreL', -1.15 + Math.sin(t * 9) * .04, 0, -.25); R('foreR', -1.05 + Math.sin(t * 11) * .04, 0, .2); bz = Math.sin(t * 1.6) * .08; bx = Math.sin(t * .8) * .1; R('legL', 0); R('legR', 0); R('shinL', 0); R('shinR', 0); }
   else if (m === 'jump') { R('legL', -.7); R('shinL', 1.1); R('legR', .15); R('shinR', .5); R('armL', -1.2, 0, .6); R('armR', -1.0, 0, -.6); R('foreL', -.4); R('foreR', -.4); }
-  else { const w = clamp(v / 1.5, 0, 1), run = clamp((v - 2) / 3.5, 0, 1), f = lerp(6.2, 11.5, run) * clamp(v / lerp(1.5, 5.6, run), .55, 1.35); u.w = (u.w || 0) + dt * f * (v > .15 ? 1 : 0); const a = Math.sin(u.w), c = Math.cos(u.w), A = lerp(.5, .95, run) * w * (o.skirt ? .6 : 1);
-    R('legL', -a * A); R('legR', a * A); R('shinL', w * Math.max(0, lerp(.55, 1.5, run) * (c * .7 + .15 + a * .3))); R('shinR', w * Math.max(0, lerp(.55, 1.5, run) * (-c * .7 + .15 - a * .3))); by = -Math.abs(a) * .035 * w + run * .02; bx += run * .2; const br = Math.sin(t * 1.7) * .03;
+  else { by = gait(u, o, dt, v, m === 'carry' ? 1 : 0); const { run, fast, wk: w, s2, c2 } = u, sk = o.skirt ? .7 : 1, br = Math.sin(t * 1.7) * .03; bx += (.02 + run * .09 + fast * .10) * w; bz = u.roll * .8; const ty = u.yaw * lerp(1.7, 2.1, run);
     if (s.punch > 0) { const p = Math.sin(clamp(s.punch, 0, 1) * Math.PI); (J.armR.rotation.set(-1.55 * p - .4, 0, .2 * p), J.foreR.rotation.set(-1.4 * (1 - p), 0, 0)); R('armL', -.9, 0, -.1); R('foreL', -1.7); J.torso.rotation.y = .6 * p; }
     else if (m === 'carry') { R('armL', -.95, 0, -.12); R('armR', -.95, 0, .12); R('foreL', -.75); R('foreR', -.75); }
     else if (m === 'talk') { R('armL', -.3 - Math.max(0, Math.sin(t * 2.3)) * .7, 0, .15); R('foreL', -.9 - Math.sin(t * 3.1) * .5, .3); R('armR', -.25 - Math.max(0, Math.sin(t * 1.9 + 2)) * .8, 0, -.15); R('foreR', -.8 - Math.sin(t * 2.7 + 1) * .5, -.3); hx = Math.sin(t * 3) * .07; }
     else if (m === 'angry') { R('armL', -2.7 + Math.sin(t * 13) * .25, 0, .3); R('foreL', -.7); R('armR', -2.7 + Math.cos(t * 13) * .25, 0, -.3); R('foreR', -.7); }
-    else { const sw = lerp(.45, 1.0, run) * w; R('armL', a * sw, 0, .015 + br); R('armR', o.crook ? -.35 : -a * sw, 0, -.015 - br); R('foreL', -.10 - run * 1.35 - Math.max(0, -a) * .25 * w); R('foreR', o.crook ? -.75 : -.10 - run * 1.35 - Math.max(0, a) * .25 * w); R('hips', 0, a * .09 * w, Math.sin(u.w + 1.2) * .03 * w + (w < .1 ? Math.sin(t * .35) * .025 : 0)); hy = v < .1 ? Math.sin(t * .5) * .35 : 0; } }
-  if (!(s.punch > 0)) J.torso.rotation.y = damp(J.torso.rotation.y, 0, 12, dt); if (s.look !== undefined) hy = clamp(s.look, -1.1, 1.1);
-  J.body.position.y = damp(J.body.position.y, by + (u.fall > .5 ? .18 : 0), 14, dt); J.body.rotation.x = damp(J.body.rotation.x, m === 'swim' ? 1.25 : -1.5 * u.fall, 12, dt); J.torso.rotation.x = damp(J.torso.rotation.x, m === 'swim' ? 0 : bx, 9, dt); J.torso.rotation.z = damp(J.torso.rotation.z, bz, 9, dt); R('head', hx - bx * .7, hy, 0);
+    else { const sw = lerp(.36, lerp(.50, .74, fast), run) * w * sk, el = lerp(.12 + .14 * w, lerp(1.62, 1.78, fast), run), bk = lerp(.06, lerp(.34, .30, fast), run) * w; // each arm swings with the opposite leg
+      R('armL', bk + c2 * sw, -.30 * run, .035 + br + .05 * run); R('armR', o.crook ? .12 - c2 * sw * .35 : bk - c2 * sw, .30 * run, -.035 - br - .05 * run); R('foreL', -el + Math.min(0, c2) * lerp(.22, .30, run) * w, 0, 0); R('foreR', o.crook ? -.34 : -el - Math.max(0, c2) * lerp(.22, .30, run) * w, 0, 0); J.torso.rotation.y = damp(J.torso.rotation.y, ty, 30, dt); if (w < .1) bz = Math.sin(t * .35) * .02; hy = v < .1 ? Math.sin(t * .5) * .35 : 0; } }
+  if (!moving) { R('footL', m === 'swim' ? .7 : m === 'jump' ? .45 : 0); R('footR', m === 'swim' ? .7 : m === 'jump' ? .3 : 0); R('hips'); u.hipY = undefined; } if (!(s.punch > 0) && (!moving || POSED[m] || v < .1)) J.torso.rotation.y = damp(J.torso.rotation.y, 0, 12, dt); if (s.look !== undefined) hy = clamp(s.look, -1.1, 1.1);
+  J.body.position.y = damp(J.body.position.y, by + (u.fall > .5 ? .18 : 0), moving ? lerp(14, 60, u.gw) : 14, dt); J.body.rotation.x = damp(J.body.rotation.x, m === 'swim' ? 1.25 : -1.5 * u.fall, 12, dt); J.torso.rotation.x = damp(J.torso.rotation.x, m === 'swim' ? 0 : bx, 9, dt); J.torso.rotation.z = damp(J.torso.rotation.z, bz, 9, dt); R('head', hx - bx * .7, hy - (moving ? J.torso.rotation.y + J.hips.rotation.y : 0) * (v > .1 ? .8 : 0), moving ? -bz * .8 : 0);
 }
 
 // ---------- vehicles ----------
