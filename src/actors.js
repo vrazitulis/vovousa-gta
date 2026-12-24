@@ -67,6 +67,8 @@ export const VT = {
   sedan: { name: 'Zastava Mirafiori', gr: 'Του παππού · never sold, never washed', max: 26, acc: 8.2, steer: .62, grip: 5.4, wb: 2.5, r: .95, len: 1.3, seat: [.36, -.04, -.12], hp: 120, wheel: .31, tw: .7, zf: 1.28, zr: -1.22, eng: 64 },
   hatch: { name: 'Toyota Yaya', gr: 'Αυτοκίνητο ανιψιάς', max: 29, acc: 9.6, steer: .64, grip: 6.4, wb: 2.42, r: .98, len: 1.15, seat: [.36, .02, .0], hp: 120, wheel: .31, tw: .74, zf: 1.2, zr: -1.22, eng: 82 },
   van: { name: 'Fournos Express', gr: 'Βανάκι του φούρναρη', max: 24, acc: 7.4, steer: .6, grip: 5.2, wb: 2.77, r: 1.02, len: 1.4, seat: [.38, .12, .62], hp: 160, wheel: .33, tw: .74, zf: 1.42, zr: -1.35, eng: 56 },
+  camper: { name: 'Heidi', gr: 'Τροχόσπιτο · Baujahr 1974', max: 23, acc: 6.5, steer: .62, grip: 5.6, wb: 2.6, r: .92, len: 1.4, seat: [.38, .16, 1.32], hp: 200, wheel: .33, tw: .74, zf: 1.3, zr: -1.3, eng: 58 },
+  bus: { name: 'KTEL Vovousa', gr: 'Το λεωφορείο της γραμμής', max: 21, acc: 5.6, steer: .7, grip: 6.5, wb: 3.7, r: 1.12, len: 2.05, seat: [.5, .36, 2.1], hp: 400, wheel: .41, tw: .86, zf: 1.95, zr: -1.75, eng: 40 },
   donkey: { name: 'Marika the Donkey', gr: 'Η Μαρίκα', max: 9, acc: 5, steer: 1.4, grip: 12, wb: 1, r: .5, len: .5, seat: [0, .2, -.05], hp: 999, beast: 1, off: 1, bike: 1 },
 };
 export class Vehicle {
