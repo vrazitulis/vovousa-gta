@@ -41,7 +41,7 @@ let was = false;
 export function updateTouch(pr) {
   if (!dev.touch) return; const v = P.veh, w = steering(), off = !!G.lock && !G.log, beast = v && v.T.beast; if (w !== was) { was = w; releaseTouch(); document.body.classList.toggle('wheel', w); }
   const f = /^E — (get in|try|borrow) /.test(pr || ''), e = pr && !f, act = !w && !P.swim && !off;
-  set('tE', !!e, G.hint ? (/hook/.test(pr) ? 'Hook' : /light/.test(pr) ? 'Light' : 'Take') : /ring/.test(pr) ? 'Ring' : /drink/.test(pr) ? 'Drink' : /go inside/.test(pr) ? 'Go in' : /go outside/.test(pr) ? 'Go out' : /talk|chat|\(.*\)$/.test(pr) ? 'Talk' : 'Use'); set('tF', !!(f || v), v ? 'Get out' : 'Get in');
+  set('tE', !!e, G.hint ? (/^E — (\w{2,9})/.exec(pr) || [, 'take'])[1].replace(/^./, c => c.toUpperCase()) : /ring/.test(pr) ? 'Ring' : /drink/.test(pr) ? 'Drink' : /go inside/.test(pr) ? 'Go in' : /go outside/.test(pr) ? 'Go out' : /talk|chat|\(.*\)$/.test(pr) ? 'Talk' : 'Use'); set('tF', !!(f || v), v ? 'Get out' : 'Get in');
   set('tA', act, G.onAttack ? 'Bang' : { crook: 'Whack', slipper: 'Throw' }[G.weapons[G.weapon]] || 'Slap'); set('tJ', act, 'Jump');
   set('tG', w, G.log ? 'Faster' : beast ? 'Go' : 'Gas'); set('tB', w, G.log ? 'Slower' : beast ? 'Back' : 'Brake'); set('tS', !!v && !beast, 'Hand-brake'); set('tL', !w); set('tR', !!v && !beast); set('tH', !!v);
 }
