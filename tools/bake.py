@@ -90,6 +90,15 @@ for r in L('water'):
                 if h[0]<h[-1]: q=q[::-1];h=h[::-1]
                 streams.append(dict(n=nm(r),p=q,big=nm(r)=='Ασπρόρεμα'))
 
+# The brook "La Pounti" runs under the square and comes out of an arch in its retaining wall (seen in photographs; OSM draws it straight on).
+for t in streams:
+    if np.hypot(*(t['p'][0]-[74.8,18.7]))<3:
+        t['p']=np.array([(31.8,17.9),(29.6,19.2),(27.2,20.4),(24.8,21.6),(21.6,23.1),(18.2,24.7),(15,26),(12,27)]); t['fy']=np.array([965.9,965.75,965.55,965.3,964.95,964.5,964.0,963.6])
+# the lower riverside terrace, the flagged lane south of the brook, and the steps down from the bridgehead (levels estimated from photographs)
+LOW=Polygon([(14.2,-1.5),(21.2,-4.4),(27.2,4.76),(30.34,16.18),(29.2,17),(24,19.4),(17,22.4),(14.6,20),(13.4,12),(13,5)]); LOWY=967.2
+LANE=Polygon([(33.7,20.1),(30.4,21.4),(25.9,23.6),(20.0,26.6),(20.6,31),(21.6,37.5),(23.6,41),(28,40.3),(25.9,31.3),(30.7,24.6),(34.2,23.6)]); LANEY=966.95
+EDGE=LineString([(21.63,-4.25),(27.2,4.76),(30.34,16.18),(35.68,22.17)]); STAIR=((18.9,-8.6),(17.6,-2.0),970.2,LOWY); ENDY=(969.9,970.4)
+
 # ---------- grade roads into the slope ----------
 order=[('track','path','footway','steps'),('service','residential','pedestrian','unclassified'),('secondary',)]
 for cl in order:
@@ -174,6 +183,13 @@ for p,y in pads:
         for i in range(max(i0,0),min(i1,N)):
             dd=p.distance(Point(gx[i],gz[j])); w=.55*(1-min(1,dd/4))*float(smooth(.3,3.5,allR[j,i])); H[j,i]=H[j,i]*(1-w)+(y-.15)*w
 
+# level yards round the refuge (its flagged terrace) and St George (its porch)
+for (r,_),(p,y) in zip(keep,pads):
+    n=nm(r) or ''
+    if 'αταφ' in n or 'Γεώργ' in n:
+        for j in np.where(np.abs(gz-p.centroid.y)<34)[0]:
+            for i in np.where(np.abs(gx-p.centroid.x)<34)[0]:
+                w=1-float(smooth(5.6,14,p.distance(Point(gx[i],gz[j])))); w*=float(smooth(-.3,2.5,allR[j,i])); H[j,i]=H[j,i]*(1-w)+(y-.12)*w
 # level the little terrace round the chapel
 for j in np.where(np.abs(gz-AP[1])<26)[0]:
     for i in np.where(np.abs(gx-AP[0])<26)[0]:
@@ -181,8 +197,8 @@ for j in np.where(np.abs(gz-AP[1])<26)[0]:
 print('Agia Paraskevi ground',hs(*AP),'bridge ends',hs(0,0))
 # ---------- plaza ----------
 plaza=[Polygon([P(c) for c in r['geometry']['coordinates'][0]]) for r in L('land_use') if r['class']=='plaza'][0]
-pv=np.array(plaza.exterior.coords)[:-1]; rq=np.array([[28,-27],[36.5,-10.7],[52,5],[68,22]]); q=np.r_[pv,rq,rq]; A=np.c_[q,np.ones(len(q))]  # gently tilted plane through the square and the road beside it
-pl=np.linalg.lstsq(A,hs(q[:,0],q[:,1]),rcond=None)[0]; print('plaza plane',pl); py=float(pl@[plaza.centroid.x,plaza.centroid.y,1])
+pv=np.array(plaza.exterior.coords)[:-1]; rq=np.array([[28,-27],[36.5,-10.7],[52,5],[68,22]]); q=np.r_[pv,rq,rq]; A=np.c_[q,np.ones(len(q))]  # photographs show a nearly level terrace about 3 m above the riverside one
+pl=np.array([.045,-.03,970.7-38*.045+6*.03]); print('plaza plane',pl); py=float(pl@[plaza.centroid.x,plaza.centroid.y,1])
 for j in range(N):
     if abs(gz[j]-plaza.centroid.y)>60: continue
     for i in np.where(np.abs(gx-plaza.centroid.x)<60)[0]:
@@ -205,7 +221,7 @@ for r in roads:   # any other crossing of the Aoos gets a plain timber/concrete 
 # ---------- carve water ----------
 sl=[];sv=[]
 for t in streams:
-    h=hs(t['p'][:,0],t['p'][:,1]); y=np.minimum.accumulate(h)-(.9 if t['big'] else .55); t['y']=y; t['w']=2.6 if t['big'] else 1.1
+    h=hs(t['p'][:,0],t['p'][:,1]); y=np.minimum.accumulate(h)-(.9 if t['big'] else .55); y=t.get('fy',y); t['y']=y; t['w']=2.6 if t['big'] else 1.1
     sl.append((t['p'],t['w'])); sv.append(y)
 roadD=dist([(dens(r['p'],6),HW[r['c']]) for r in roads if r['c'] not in('path','footway','steps')],16)
 D,W=dist(sl,9,sv); bed=W-.45+np.maximum(0,D)*.55; w=(1-smooth(1.5,6,D))*smooth(.2,2.2,roadD); H=H*(1-w)+np.minimum(H,bed)*w; streamD=D
@@ -214,11 +230,31 @@ Dc,W=dist([(rp,0)],42,[prof]); _,RW=dist([(rp,0)],42,[rw]); riverD=Dc-RW
 inside=W-.25-1.35*np.clip(1-(Dc/np.maximum(RW,1))**2,0,1)
 bank=np.maximum(H,W+.35+np.clip(riverD,0,12)*.12); t=smooth(0,9,riverD); bank=(W+.1)*(1-t)+bank*t
 H=np.where(Dc>40,H,np.where(riverD<0,inside,bank))
+# the abutments: photographs show both ends of the deck standing about 6.5 m above the water
+def ends(b):
+    q=b['p']; d=q[-1]-q[0]; l=np.hypot(*d); u=d/l; ext=8 if b['k']!='stone' else (41.0-l)/2   # published deck length: 41.00 m
+    return q[0]-u*ext,q[-1]+u*ext,u
+for b in bridges:
+    if b['k']!='stone': continue
+    a0,a1,u=ends(b)
+    for c,o,y in((a0,-u,ENDY[0]),(a1,u,ENDY[1])):
+        if (c[0]>0)!=(y==ENDY[1]): y=ENDY[0] if y==ENDY[1] else ENDY[1]
+        d=np.hypot(GX-c[0]-np.clip((GX-c[0])*o[0]+(GZ-c[1])*o[1],0,5)*o[0],GZ-c[1]-np.clip((GX-c[0])*o[0]+(GZ-c[1])*o[1],0,5)*o[1]); w=(1-smooth(2.2,13,d))*smooth(-1,4,riverD); H=np.where(H<y,H*(1-w)+y*w,H)
+# terraces of the square
+up=plaza.buffer(1.2)
+for j in np.where(np.abs(gz-10)<50)[0]:
+    for i in np.where(np.abs(gx-35)<40)[0]:
+        q=Point(gx[i],gz[j]); e=EDGE.distance(q)
+        if LOW.buffer(.3).contains(q): H[j,i]=LOWY-.06
+        elif LANE.buffer(.2).contains(q): H[j,i]=LANEY-.06
+        elif up.contains(q): H[j,i]=float(pl@[gx[i],gz[j],1])-(.06 if plaza.contains(q) else 0) if e>2.4 else min(H[j,i],LOWY-.1)
+        else:
+            sx,sz=STAIR[1][0]-STAIR[0][0],STAIR[1][1]-STAIR[0][1]; t=((gx[i]-STAIR[0][0])*sx+(gz[j]-STAIR[0][1])*sz)/(sx*sx+sz*sz); off=abs((gx[i]-STAIR[0][0])*sz-(gz[j]-STAIR[0][1])*sx)/math.hypot(sx,sz)
+            if -.15<t<1.15 and off<2.6: H[j,i]=STAIR[2]+(STAIR[3]-STAIR[2])*min(1,max(0,t))-.15
 for b in bridges:
     q=b['p']; e=[float(hs(*q[0])[0]),float(hs(*q[-1])[0])]; near=[k for k in range(len(rp)) if np.hypot(*(rp[k]-q.mean(0)))<25]
     b['w']=float(prof[near[0]]) if near else min(e)-2
-    d=q[-1]-q[0]; l=np.hypot(*d); u=d/l; ext=8 if b['k']!='stone' else (41.0-l)/2   # published deck length: 41.00 m
-    a0,a1=q[0]-u*ext,q[-1]+u*ext
+    a0,a1,u=ends(b); l=np.hypot(*(q[-1]-q[0]))
     b['a']=[round(float(v),2) for v in a0]; b['b']=[round(float(v),2) for v in a1]; b['ya']=float(hs(*a0)[0]); b['yb']=float(hs(*a1)[0]); print('bridge',b['k'],b['n'],round(l),b['a'],b['b'],round(b['ya'],1),round(b['yb'],1),'water',round(b['w'],1))
 H=np.maximum(H,H.min())
 h0=float(math.floor(H.min())); q=np.round((H-h0)/.03).astype('int64'); print('H',H.min(),H.max())
@@ -241,7 +277,9 @@ wet=np.minimum(riverD,streamD+1.0)
 Image.fromarray(np.dstack([enc(wet,8),enc(dirt),np.zeros((N,N))])[:2048,:2048].astype('uint8')).save(O+'/maskB.png',optimize=True)
 def tone(a):
     f=a.astype('f4')/255; f=np.clip(f*1.75+.01,0,1)**.92; return (f*255).astype('uint8')
-Image.fromarray(tone(np.load(R+'/tci.npy').transpose(1,2,0)[:1024,:1024])).save(O+'/sat.jpg',quality=88)
+sat=tone(np.load(R+'/tci.npy').transpose(1,2,0)[:1024,:1024]).astype('f4'); _b4,_b8=[np.load(f'{R}/{n}.npy').astype('f4') for n in('sum_B04','sum_B08')]; _v=(_b8-_b4)/(_b8+_b4+1); from scipy.ndimage import zoom
+_v=smooth(.42,.72,zoom(_v,1025/_v.shape[0],order=1)[:1024,:1024])[...,None]; sat=sat*(1-_v*np.array([.26,.02,.16])); _l=sat@np.array([.3,.6,.1]); _o=(smooth(.86,1.02,sat[...,0]/np.maximum(sat[...,1],1))*(1-smooth(95,150,_l)))[...,None]*.45; sat=sat*(1-_o)+_l[...,None]*np.array([.86,1.12,.62])*_o
+Image.fromarray(np.clip(sat,0,255).astype('uint8')).save(O+'/sat.jpg',quality=88)
 Image.fromarray(tone(np.load(R+'/tcifar.npy').transpose(1,2,0)[:1024,:1024])).save(O+'/satfar.jpg',quality=85)
 
 # ---------- far mountains (60 m -> 120 m) ----------
@@ -249,19 +287,38 @@ F=np.max([np.load(f'{R}/far_{a}_{b}.npy') for a,b in((39,20),(39,21),(40,20),(40
 F=gaussian_filter(F,.8)[::2,::2]; q=np.round(F).astype(int); png(O+'/far.png',np.vstack([q&255,q>>8]))
 
 # ---------- trees: local maxima of the 1 m canopy model ----------
-g=gaussian_filter(chm,.6); pk=(g==maximum_filter(g,size=5))&(chm>3.2); jj,ii=np.where(pk); x=-2048.+ii; z=Z0+jj; h=chm[pk]
+g=gaussian_filter(chm,.6); pk=(g==maximum_filter(g,size=5))&(chm>3.2); X1,Z1=-2048.+np.arange(chm.shape[1]),Z0+np.arange(chm.shape[0]); nearV=np.zeros(chm.shape,bool)
+for cx,cz,rr in((0,40,650),(546,2454,320),(-434,-877,220)): nearV|=((X1[None,:]-cx)**2+(Z1[:,None]-cz)**2)<rr*rr
+pk|=(g==maximum_filter(g,size=5))&(chm>1.2)&(chm<=3.2)&nearV   # bushes and young trees where the player spends time
+jj,ii=np.where(pk); x=-2048.+ii; z=Z0+jj; h=chm[pk]
 nd=lambda n:(lambda r,i:(i-r)/(i+r+1))(np.load(f'{R}/{n}_B04.npy'),np.load(f'{R}/{n}_B08.npy'))
 at=lambda A:A[np.clip(((z-Z0)/8).astype(int),0,512),np.clip(((x+2048)/8).astype(int),0,512)]
 sN,wN,pN=nd('sum'),nd('win'),nd('spr'); evg=np.minimum(at(wN),at(pN))/np.maximum(at(sN),.2)
 print('peaks',len(x),'evergreen ratio pct',np.percentile(evg,[5,25,50,75,95]))
 gi=lambda A:A[np.clip(((z-Z0)/C).round().astype(int),0,N-1),np.clip(((x-X0)/C).round().astype(int),0,N-1)]
 ok=(gi(np.minimum(np.minimum(asph,cob),dirt))>1.3)&(gi(riverD)>.5)&(gi(streamD)>.3)&(x>X0+6)&(x<X0+4090)&(z>Z0+6)&(z<Z0+4090)
-tr=STRtree([p.buffer(1.6) for _,p in keep]+[Point(AP).buffer(10.5)]+[plaza.buffer(2)]+[LineString([b['a'],b['b']]).buffer(6) for b in bridges])
+tr=STRtree([p.buffer(1.6) for _,p in keep]+[Point(AP).buffer(10.5)]+[plaza.buffer(2),LOW.buffer(1.2),LANE.buffer(1.2),LineString(STAIR[:2]).buffer(3),Point(-27.8,76).buffer(5),Point(-57,84).buffer(3)]+[LineString([b['a'],b['b']]).buffer(6) for b in bridges])
 hit=np.unique(tr.query([Point(a,b) for a,b in zip(x,z)],predicate='intersects')[0]); ok[hit]=False
 x,z,h,evg=x[ok],z[ok],h[ok],evg[ok]; el=hs(x,z)
 near=np.hypot(x,z-200); jit=rng.random(len(x)); thin=(near<900)|(jit<min(1,190000/len(x))); x,z,h,evg,el=[a[thin] for a in(x,z,h,evg,el)]
-ty=np.where(evg<.62,1,0); ty=np.where((ty==0)&(el>1350)&(rng.random(len(x))<.45),2,ty); lowr=np.abs(gi(riverD))<14; ty=np.where(lowr,1,ty)  # 0 black pine,1 broadleaf,2 fir/bosnian pine
+ty=np.where(evg<.62,1,0); ty=np.where((ty==0)&(el>1350)&(rng.random(len(x))<.45),2,ty); lowr=np.abs(gi(riverD))<14; ty=np.where(lowr|(h<=3.2),1,ty)  # 0 black pine,1 broadleaf,2 fir/bosnian pine
 x=x+rng.uniform(-.4,.4,len(x)); z=z+rng.uniform(-.4,.4,len(x))
+# The canopy model misses much woodland that photographs and Sentinel-2 show (river gallery, ravine, gardens): infill where the red band is dark and NDVI high.
+bl=lambda n,x,z:map_coordinates(np.load(f'{R}/{n}.npy').astype('f4'),[(z-Z0)/8,(x+2048)/8],order=1,mode='nearest')
+s=5.3; xx,zz=np.meshgrid(np.arange(X0+8,X0+4088,s),np.arange(Z0+8,Z0+4088,s)); xx=(xx+rng.uniform(-1.9,1.9,xx.shape)).ravel(); zz=(zz+rng.uniform(-1.9,1.9,zz.shape)).ravel()
+core=np.min([np.hypot(xx-a,zz-b)-r_ for a,b,r_ in((0,30,420),(546,2454,200),(-420,-840,120))],0); mr=dist([(dens(r_['p'],12),0) for r_ in roads if r_['c'] in('secondary','unclassified','track') and r_['p'][:,1].max()>-500],320)
+gi2=lambda A:A[np.clip(((zz-Z0)/C).round().astype(int),0,N-1),np.clip(((xx-X0)/C).round().astype(int),0,N-1)]; keepP=np.maximum(1-smooth(0,380,core),.26*(1-smooth(20,300,gi2(mr)))); m=rng.random(len(xx))<keepP; xx,zz=xx[m],zz[m]
+g2=lambda A:A[np.clip(((zz-Z0)/C).round().astype(int),0,N-1),np.clip(((xx-X0)/C).round().astype(int),0,N-1)]
+from scipy.spatial import cKDTree
+b4,b8=bl('sum_B04',xx,zz),bl('sum_B08',xx,zz); nd4=(b8-b4)/(b8+b4+1); wood=(1-smooth(330,600,b4))*smooth(.58,.74,nd4); rv_=np.abs(g2(riverD)); cd_=cKDTree(np.array([p.centroid.coords[0] for _,p in keep])).query(np.c_[xx,zz])[0]; vil=np.hypot(xx-10,zz-20)<330
+wood=np.maximum(wood,np.where(vil&(rv_<26),.62,0)); wood=np.maximum(wood,np.where(vil&(cd_<34),.20,0)); wood=np.where((np.hypot(xx-2,zz-14)<17),0,wood)   # photographs: willows and walnuts along both banks, trees between the houses
+m=rng.random(len(xx))<wood*.9; xx,zz,b8,wood=xx[m],zz[m],b8[m],wood[m]
+ok=(g2(np.minimum(np.minimum(asph,cob),dirt))>1.5)&(g2(riverD)>.8)&(g2(streamD)>.5)&((g2(riverD)>4)|(np.abs(g2(riverD))>1.4)); hit=np.unique(tr.query([Point(a,b) for a,b in zip(xx,zz)],predicate='intersects')[0]); ok[hit]=False
+from scipy.spatial import cKDTree
+d0,_=cKDTree(np.c_[x,z]).query(np.c_[xx,zz]); ok&=(d0>3.1)&(np.hypot(xx-388,zz-564)>34)&(np.hypot(xx+274,zz-505)>16); cl=cKDTree(np.array([p.centroid.coords[0] for _,p in keep])).query(np.c_[xx,zz])[0]; xx,zz,b8,cl,wood=[a[ok] for a in(xx,zz,b8,cl,wood)]
+wn=(lambda i,r_:(i-r_)/(i+r_+1))(bl('win_B08',xx,zz),bl('win_B04',xx,zz)); low_=(np.abs(g2(riverD))<45)|(cl<45); br=(rng.random(len(xx))<np.where(low_,.86,np.where((b8>3500)|(wn<.45),.75,.10)))
+hh=np.where(br,rng.uniform(6,12.5,len(xx)),rng.uniform(11,20,len(xx))); hh=np.where(cl<22,np.minimum(hh,rng.uniform(4.5,9,len(xx))),hh); print('infill',len(xx),'broadleaf',int(br.sum()))
+x=np.r_[x,xx]; z=np.r_[z,zz]; h=np.r_[h,hh]; ty=np.r_[ty,br.astype(int)]
 ci=np.clip(((x-X0)//128).astype(int),0,31); cj=np.clip(((z-Z0)//128).astype(int),0,31); c=cj*32+ci; o=np.argsort(c,kind='stable')
 cnt=np.bincount(c,minlength=1024); dx=((x-X0)%128*2); dz=((z-Z0)%128*2)
 M=len(o); W_=512; rows=math.ceil(M/W_); pad=lambda a:np.r_[a,np.zeros(rows*W_-M)].reshape(rows,W_)
@@ -271,6 +328,6 @@ rd=lambda a,n=2:np.round(np.asarray(a,float),n).tolist()
 pois=[dict(n=nm(r),k=r['class'],p=rd(P(r['geometry']['coordinates'])),e=r.get('elevation')) for r in L('land')+L('infrastructure')+L('water') if r['geometry']['type']=='Point' and (play.contains(Point(P(r['geometry']['coordinates']))) or r['class']=='peak')]
 world=dict(x0=X0,z0=Z0,n=N,c=C,h0=h0,hq=.03,treeRows=rows,treeN=M,treeCounts=cnt.tolist(),far=dict(half=15360,n=F.shape[0]),
  roads=[dict(c=r['c'],n=r['n'],p=rd(r['p'],1)) for r in roads],river=dict(p=rd(rp,1),y=rd(prof),w=rd(rw,1),weirs=rd(weirs,1)),
- streams=[dict(n=t['n'],p=rd(t['p'],1),y=rd(t['y']),w=t['w']) for t in streams],plaza=rd(np.array(plaza.exterior.coords)[:-1]),plazaY=py,
+ streams=[dict(n=t['n'],p=rd(t['p'],1),y=rd(t['y']),w=t['w']) for t in streams],plaza=rd(np.array(plaza.exterior.coords)[:-1]),plazaY=py,plazaP=rd(pl,5),low=dict(p=rd(np.array(LOW.exterior.coords)[:-1]),y=LOWY),lane=dict(p=rd(np.array(LANE.exterior.coords)[:-1]),y=LANEY),edge=rd(np.array(EDGE.coords)),stair=dict(a=STAIR[0],b=STAIR[1],y0=STAIR[2],y1=STAIR[3]),
  bridges=[dict(k=b['k'],n=b['n'],a=b['a'],b=b['b'],ya=rd(b['ya']),yb=rd(b['yb']),w=rd(b['w'])) for b in bridges],pois=pois,buildings=[{**b,'y':round(b['y'],2),'lo':round(b['lo'],2)} for b in B])
 json.dump(world,open(O+'/world.json','w'),ensure_ascii=False,separators=(',',':'))

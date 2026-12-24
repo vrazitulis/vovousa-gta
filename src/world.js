@@ -36,6 +36,8 @@ function stampWater() {
     for (let j = Math.max(0, ((z - R - B.z0) / WC) | 0); j <= Math.min(WN - 1, (z + R - B.z0) / WC); j++) for (let i = Math.max(0, ((x - R - B.x0) / WC) | 0); i <= Math.min(WN - 1, (x + R - B.x0) / WC); i++) {
       const d = Math.hypot(B.x0 + i * WC - x, B.z0 + j * WC - z), q = j * WN + i; if (d < R && d < best[q]) { best[q] = d; waterY[q] = r.y[k]; flowX[q] = (x2 - x) / l; flowZ[q] = (z2 - z) / l; } } }
 }
+/** Marks an outline as paved, so no grass grows on it. */
+W.pave = P => { const xs = P.map(p => p[0]), zs = P.map(p => p[1]); for (let j = Math.floor((Math.min(...zs) - B.z0) / C); j <= Math.ceil((Math.max(...zs) - B.z0) / C); j++) for (let i = Math.floor((Math.min(...xs) - B.x0) / C); i <= Math.ceil((Math.max(...xs) - B.x0) / C); i++) { const x = B.x0 + i * C, z = B.z0 + j * C; if ([[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]].some(([a, b]) => inPoly(P, x + a, z + b))) surf[j * N + i] = surf[j * N + i] || 2; } };
 export const HW = { secondary: 3.3, unclassified: 2.4, residential: 1.9, service: 1.7, track: 1.7, path: .7, footway: .7, steps: .8, pedestrian: 1.5 };
 function stampRoads() {
   surf = new Uint8Array(N * N); const T = c => c === 'secondary' || c === 'unclassified' ? 1 : c === 'residential' || c === 'service' || c === 'pedestrian' ? 2 : 3;
@@ -119,15 +121,15 @@ function terrainMat() {
       float td=(1.-smoothstep(-.35,.45,dd+w*1.1)), mid=smoothstep(.55,.2,abs(dd+1.7))*step(dd,-.9)*.8, cb=1.-smoothstep(-.1,.14,dc+w*.35), as=1.-smoothstep(-.04,.05,da+w*.16), edge=1.-smoothstep(.0,.9,da+w*.8);
       td*=1.-mid*smoothstep(.35,.6,n1.g+n2.r*.3); float r=1.; as*=r; r*=1.-as; cb*=r; r*=1.-cb; edge*=r*.85; td=max(td*r,edge); r*=1.-td; gr*=r; r-=gr; rk*=r; r-=rk; fw*=r; r-=fw; float g1=r*dry,g0=r-g1;
       wA=vec4(0.);wN=vec3(0.);wR=0.; float big=(.72+.36*n0.g)*(.74+.52*n1.r)*(.86+.28*n2.g); vec3 sT=mix(vec3(1.),S/max(lum,.05)*vec3(.95,1.02,.85),.35);
-      lay(wA,wN,wR,g0,0.,.24,.95,vec3(.66,.66,.60)*sT*big); lay(wA,wN,wR,g1,1.,.21,.97,vec3(.86,.80,.70)*sT*big); lay(wA,wN,wR,fw,2.,.28,.96,vec3(.80,.78,.74)*big);
+      lay(wA,wN,wR,g0,0.,.24,.95,vec3(.57,.68,.47)*sT*big); lay(wA,wN,wR,g1,1.,.21,.97,vec3(.74,.77,.58)*sT*big); lay(wA,wN,wR,fw,2.,.28,.96,vec3(.80,.78,.74)*big);
       if(rk>.012){ vec3 an=abs(vN2); vec2 p0=vW.xz; vec2 pr=an.x>an.z?vW.zy:vW.xy; vec2 dx=dFdx(pr),dy=dFdy(pr); vec3 a=mix(textureGrad(gA,vec3(pr*.13,3.),dx*.13,dy*.13).rgb,textureGrad(gA,vec3(pr*.031+.3,3.),dx*.031,dy*.031).rgb,.5); vec4 n=textureGrad(gN,vec3(pr*.13,3.),dx*.13,dy*.13); float h=rk*(.25+n.b); float st=.75+.5*texture2D(nz,vec2(vW.y*.06+n1.r*.12,(vW.x+vW.z)*.004)).g; wA+=vec4(a*vec3(.92,.88,.8)*st*(.6+.7*n.b),1.)*h; wN+=(an.x>an.z?vec3(0.,n.y*2.-1.,n.x*2.-1.):vec3(n.x*2.-1.,n.y*2.-1.,0.))*1.3*h; wR+=.92*h; }
-      lay(wA,wN,wR,gr,4.,.30,.72,vec3(.92)*(.8+.35*n1.g)); lay(wA,wN,wR,td,5.,.33,.96,mix(vec3(.78,.70,.60),vec3(.70,.68,.64),edge)*(.82+.3*n1.r)); lay(wA,wN,wR,cb,6.,.46,.80,vec3(.92,.90,.86)*(.8+.3*n1.r)); lay(wA,wN,wR,as,7.,.40,.86,vec3(1.2)*(.82+.4*n1.g));
+      lay(wA,wN,wR,gr,4.,.30,.72,vec3(.92)*(.8+.35*n1.g)); lay(wA,wN,wR,td,5.,.33,.96,mix(vec3(.78,.70,.60),vec3(.70,.68,.64),edge)*(.82+.3*n1.r)); lay(wA,wN,wR,cb,6.,.46,.80,vec3(.92,.90,.86)*(.8+.3*n1.r)); float vl=1.-smoothstep(330.,520.,length(vW.xz-vec2(20.,-20.))); lay(wA,wN,wR,as,7.,.40,.86,mix(vec3(1.2),vec3(2.35,2.28,2.08),vl)*(.82+.4*n1.g));
       wA.rgb/=max(wA.a,1e-4); wN/=max(wA.a,1e-4); tR=wR/max(wA.a,1e-4); vec3 col=wA.rgb;
-      float ln=smoothstep(.10,.065,abs(da+.34))*as*smoothstep(.30,.42,n2.g+n1.r*.35-.1); col=mix(col,vec3(.62,.61,.57),ln*.75);
+      float ln=smoothstep(.10,.065,abs(da+.34))*as*smoothstep(.30,.42,n2.g+n1.r*.35-.1); col=mix(col,vec3(.62,.61,.57),ln*.75*(1.-vl));
       float wet=smoothstep(1.5,-.4,dw)*(1.-as)*(1.-cb); col*=1.-.48*wet; tR=mix(tR,.28,wet*.8); col=mix(col,col*vec3(.55,.72,.62),smoothstep(.3,-2.5,dw));
       float shade=mix(1.,mix(.92,.5,smoothstep(50.,260.,cD)),smoothstep(.25,.8,forest)*(1.-as*.5)); col*=shade; col=mix(col,col*vec3(.7,.95,.55),smoothstep(120.,500.,cD)*fw);
       float cs=texture2D(nz,vW.xz*.00055+uTime*vec2(.0011,.0004)).r; float cloud=smoothstep(.60,.50,cs); col*=.62+.38*cloud;
-      diffuseColor.rgb=col;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=tR;').replace('#include <normal_fragment_maps>', 'vec3 wn=normalize(vN2);wn=normalize(wn+wN*mix(.95,.25,smoothstep(20.,160.,cD)));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);');
+      col=mix(col,vec3(.47,.445,.385)*(.78+.44*n1.g)*(.72+2.*col.g),as*vl); diffuseColor.rgb=col;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=tR;').replace('#include <normal_fragment_maps>', 'vec3 wn=normalize(vN2);wn=normalize(wn+wN*mix(.95,.25,smoothstep(20.,160.,cD)));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);');
   };
   return m;
 }
@@ -175,7 +177,7 @@ export function buildWater(scene) {
   const ribbon = (p, y, w, lift = 0) => { const P = [], T = [], S = [], I = [], X = 6; let s = 0; for (let k = 0; k < p.length; k++) { const a = p[Math.max(0, k - 1)], b = p[Math.min(p.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, hw = (w.length ? w[k] + 1.6 : w); if (k) s += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]);
       const st = clamp((y[Math.max(0, k - 1)] - y[Math.min(p.length - 1, k + 1)]) / l * (w.length ? 7 : 1.2) - .15, 0, w.length ? 1 : .24); for (let i = 0; i <= X; i++) { const u = i / X, q = (u * 2 - 1) * hw; P.push(p[k][0] + nx * q, y[k] + lift, p[k][1] + nz * q); T.push(u, s); S.push(st); } if (k) for (let i = 0; i < X; i++) { const c = k * (X + 1) + i, d = c - X - 1; I.push(d, c, d + 1, d + 1, c, c + 1); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setAttribute('steep', new THREE.Float32BufferAttribute(S, 1)); g.setIndex(I); const m = new THREE.Mesh(g, mat); mat.side = THREE.DoubleSide; m.renderOrder = 2; scene.add(m); };
-  const r = W.j.river; ribbon(r.p, r.y, r.w); for (const s of W.j.streams) ribbon(s.p, s.y.map((y, i) => { const [x, z] = s.p[i]; for (const [a, b] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) if (surfAt(x + a, z + b)) return y - 1.6; /* culverted under the square */ if (x > 32 && x < 84 && Math.abs(z - 22) < 12) return y - 1.6; return Math.min(y, heightAt(x, z) + .22); }), s.w * .62 + .5, .02);
+  const r = W.j.river; ribbon(r.p, r.y, r.w); for (const s of W.j.streams) ribbon(s.p, s.y.map((y, i) => { const [x, z] = s.p[i]; for (const [a, b] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) if (surfAt(x + a, z + b)) return y - 1.6; /* piped under roads */ if (x < 34 && x > 10 && z > 14 && z < 30) return y; return Math.min(y, heightAt(x, z) + .22); }), s.w * .62 + .5, .02);
   const mb = new MB(); let d = 0, k = 0; const S = [0]; for (let i = 1; i < r.p.length; i++) S.push(S[i - 1] + Math.hypot(r.p[i][0] - r.p[i - 1][0], r.p[i][1] - r.p[i - 1][1]));
   for (const w of r.weirs) { k = S.findIndex(s => s > w); if (k < 1) continue; const a = r.p[k - 1], b = r.p[k + 1], an = Math.atan2(b[0] - a[0], b[1] - a[1]); mb.box('#9a968c', r.w[k] * 2 + 7, 2.2, 1.1, r.p[k][0], r.y[k] - 1.0, r.p[k][1], 0, an, 0); }
   scene.add(mb.mesh(W.M.stone));
@@ -186,19 +188,19 @@ export function buildBridges(scene, mats) {
   const st = new MB(), wd = new MB();
   for (const b of W.j.bridges) {
     const [ax, az] = b.a, [bx, bz] = b.b, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz, nz = -ux, stone = b.k === 'stone', hw = stone ? 1.4 : b.k === 'foot' ? 1.1 : (L > 40 ? 4 : 2.5), arch = stone ? 11 : 0;
-    const top = s => lerp(b.ya, b.yb, s / L) + (stone ? (b.w + 11.35 - lerp(b.ya, b.yb, .5)) * Math.pow(Math.sin(Math.PI * clamp(s / L, 0, 1)), 1.45) : .06);
+    const top = s => lerp(b.ya, b.yb, s / L) + (stone ? (b.w + 11.35 - lerp(b.ya, b.yb, .5)) * Math.pow(Math.sin(Math.PI * clamp(s / L, 0, 1)), 1.25) : .06);
     W.decks.push({ b, at(x, z) { const s = (x - ax) * ux + (z - az) * uz, t = (x - ax) * nx + (z - az) * nz; return s < 0 || s > L || Math.abs(t) > hw + .15 ? null : top(s); } });
-    const pt = (s, t, y) => [ax + ux * s + nx * t, y, az + uz * s + nz * t], n = stone ? 48 : 8, mid = L / 2 - (stone ? .5 : 0);
-    const bot = s => { const g = Math.min(heightAt(ax + ux * s, az + uz * s), b.w) - 2.5; if (!stone) return top(s) - .8; const d = Math.abs(s - mid); return d < arch ? b.w - .6 + (top(mid) - 1.25 - b.w + .6) * Math.sqrt(1 - (d / arch) ** 2) : g; };
+    const pt = (s, t, y) => [ax + ux * s + nx * t, y, az + uz * s + nz * t], n = stone ? 82 : 8, mid = L / 2 - (stone ? .5 : 0);
+    const bot = s => { const g = Math.min(heightAt(ax + ux * s, az + uz * s), b.w) - 2.5; if (!stone) return top(s) - .8; const d = Math.abs(s - mid); return d < arch ? b.w - .6 + (top(mid) - 1.05 - b.w + .6) * Math.sqrt(1 - (d / arch) ** 2) : g; };
     for (let i = 0; i < n; i++) { const s = i / n * L, e = (i + 1) / n * L, T0 = top(s), T1 = top(e), b0 = bot(s + 1e-3), b1 = bot(e - 1e-3), k = 2.4;
       for (const sd of [1, -1]) { const q = [pt(s, hw * sd, b0), pt(e, hw * sd, b1), pt(e, hw * sd, T1), pt(s, hw * sd, T0)], u = [[s / k, b0 / k], [e / k, b1 / k], [e / k, T1 / k], [s / k, T0 / k]]; if (sd < 0) { q.reverse(); u.reverse(); } st.quad(...q.reverse(), stone ? '#cfc8b8' : '#bdbab2', u.reverse()); }
-      st.quad(pt(s, -hw, T0), pt(e, -hw, T1), pt(e, hw, T1), pt(s, hw, T0), stone ? '#b9b2a2' : '#8a8984', [[s / k, 0], [e / k, 0], [e / k, hw * 2 / k], [s / k, hw * 2 / k]]); st.quad(pt(s, hw, b0), pt(e, hw, b1), pt(e, -hw, b1), pt(s, -hw, b0), '#8d877b', [[s / k, 0], [e / k, 0], [e / k, 1.5], [s / k, 1.5]]);
-      if (stone && Math.abs((s + e) / 2 - mid) < arch) for (const sd of [1, -1]) { const o = hw * sd + .06 * sd, q = [pt(s, o, b0 + .55), pt(e, o, b1 + .55), pt(e, o, b1), pt(s, o, b0)]; if (sd > 0) q.reverse(); st.quad(...q.reverse(), '#e2dac8', [[0, 0], [.5, 0], [.5, .25], [0, .25]]); } }
+      st.quad(pt(s, -hw, T0), pt(e, -hw, T1), pt(e, hw, T1), pt(s, hw, T0), stone ? '#b9b2a2' : '#8a8984', stone ? [[0, s / k], [0, e / k], [hw * 2 / k, e / k], [hw * 2 / k, s / k]] : [[s / k, 0], [e / k, 0], [e / k, hw * 2 / k], [s / k, hw * 2 / k]]); st.quad(pt(s, hw, b0), pt(e, hw, b1), pt(e, -hw, b1), pt(s, -hw, b0), '#8d877b', [[s / k, 0], [e / k, 0], [e / k, 1.5], [s / k, 1.5]]); }
+    if (stone) { W.bridge = { b, L, mid, arch, hw, top, bot, pt, an: Math.atan2(ux, uz), ux, uz, nx, nz }; continue; }
     const an = Math.atan2(ux, uz), ps = stone ? 2.2 : 2.5; // the 1748 bridge really does carry a timber rail (its stone parapet went in 1936)
     for (const sd of [1, -1]) { const o = (hw - .12) * sd, drop = s => { const q = pt(s, (hw + .9) * sd, 0); return top(s) - heightAt(q[0], q[2]) > .75; }; let r0 = 0, r1 = L; while (r0 < L / 2 && !drop(r0)) r0 += .5; while (r1 > L / 2 && !drop(r1)) r1 -= .5; /* rail only where there is something to fall off */ for (let s = r0; s <= r1; s += ps) { const p = pt(s, o, top(s)); wd.tbox('#8a6a4a', .11, 1.1, .11, p[0], p[1] + .5, p[2], an, .6); if (s + ps <= r1) { const q = pt(s + ps, o, top(s + ps)), pi = Math.atan2(p[1] - q[1], ps), l = Math.hypot(ps, p[1] - q[1]); for (const h of [.55, 1]) wd.tbox('#9a7a56', .07, .1, l + .06, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + h, (p[2] + q[2]) / 2, an, .6, pi, 0, 1); } }
       for (let i = 0; i < 4; i++) { const s = lerp(r0, r1, i / 4), e = lerp(r0, r1, (i + 1) / 4), p = pt(s, o + .1 * sd, 0), q = pt(e, o + .1 * sd, 0); W.walls.push({ ax: p[0], az: p[2], bx: q[0], bz: q[2], y0: Math.min(top(s), top(e)) - .5, y1: Math.max(top(s), top(e)) + .95 }); } }
   }
-  const m = new THREE.Mesh(st.build(), mats.stone); m.castShadow = m.receiveShadow = true; scene.add(m, wd.mesh(mats.wood));
+  const m = new THREE.Mesh(st.build(), mats.stone); m.castShadow = m.receiveShadow = true; scene.add(m, wd.mesh(mats.wood)); W.stoneBridge && W.stoneBridge(scene, mats);
 }
 
 // ---------- sky and time ----------

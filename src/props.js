@@ -1,10 +1,10 @@
 // Street furniture: the square, fountain, hives, sheepfold, log piles, power line, shrines.
 import { THREE, MB, lerp, rng, hash2, TAU } from './util.js';
-import { W, heightAt, addPoly, addCircle, waterAt, free } from './world.js';
+import { W, groundAt, heightAt, addPoly, addCircle, waterAt, free } from './world.js';
 import { plant } from './flora.js';
 import { M, pot } from './village.js';
 export const props = {};
-const G = (x, z) => heightAt(x, z), bk = (x, z, m) => W.bk(x, z, m);
+const G = (x, z) => groundAt(x, z), bk = (x, z, m) => W.bk(x, z, m);
 const lathe = (p, s = 20) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), s);
 /** Traditional taverna chair: turned legs, ladder back, woven rush seat. */
 export function chair(x, z, h, c = '#2f6ea3', y = G(x, z)) {

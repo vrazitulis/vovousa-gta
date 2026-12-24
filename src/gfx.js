@@ -24,8 +24,8 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,fC,fa);}
 // ---------- textures ----------
 export const T = {};
 const bmp = async (f, on, o) => { const r = await fetch('tex/' + f); if (!r.ok) throw new Error(f + ' → ' + r.status); const b = await r.blob(); on && on(b.size); return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...o }); };
-const SETS = ['stone', 'ashlar', 'slate', 'tile', 'plaster', 'wood', 'sheet'];
-export const TEX_KB = 9300;
+const SETS = ['stone', 'ashlar', 'slate', 'tile', 'plaster', 'wood', 'sheet', 'flag', 'paint'];
+export const TEX_KB = 10500;
 async function tex(f, srgb, on, k = 1) {
   let b = await bmp(f, on, { imageOrientation: 'flipY' }); if (k < 1) b = await createImageBitmap(b, { resizeWidth: b.width * k, resizeHeight: b.height * k, resizeQuality: 'high' });
   const t = new THREE.Texture(b); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
