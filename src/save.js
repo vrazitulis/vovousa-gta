@@ -105,7 +105,7 @@ export function restore() {
   const s = S0; if (!s) return; if (G.done.has('suv') && G.suv) { G.suv.locked = null; const d = G.byId.dionysis, a = free(66, 26, 2); putCar(G.suv, [a.x, 1e4, a.z, 0]); if (d) { const p = free(a.x + 3, a.z + 3, .6); Object.assign(d, { x: p.x, z: p.z, y: groundAt(p.x, p.z), home: { ...d.home, x: p.x, z: p.z } }); } }
   for (const [k, p] of Object.entries(s.cars)) if (['pickup', 'tractor', 'suv'].includes(k) && G[k] && (k !== 'suv' || !G.suv.locked)) putCar(G[k], p);
   if (s.p) { const q = safe(s.p, .3); Object.assign(P, q, { yaw: s.p[3] || 0 }); G.cam.yaw = P.yaw; } if (s.way) G.way = { x: s.way[0], z: s.way[2] }; G.heat = s.heat; const m = s.mid && jobOf(s.mid); if (m && avail(m)) G.resume = m.id;
-  if (s.in && rooms && rooms.find) { const b = rooms.find(s.in[0], s.in[2]), d = b && b.door; if (d) { const q = safe([d.x + (d.nx || 0), 1e4, d.z + (d.nz || 0)], .35); Object.assign(P, q); room = b; } else if (b) Object.assign(P, safe([P.x, 1e4, P.z], .35)); }
+  if (s.in && rooms && rooms.find) { const b = rooms.find(s.in[0], s.in[2]), d = b && rooms.door(b); if (d) { const q = safe([d.x, 1e4, d.z], .35); Object.assign(P, q); room = b; } else if (b) Object.assign(P, safe([P.x, 1e4, P.z], .35)); }
   for (const k in persist) if (k in s.ext) try { persist[k].set(s.ext[k]); } catch (e) { console.error('load', k, e); }
 }
 /** When the player presses Continue or Play. */

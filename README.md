@@ -25,6 +25,10 @@ Then go to <http://localhost:8000>. It needs WebGL 2. Opening `index.html` strai
 
 **On a phone or tablet:** the left thumb walks or steers, and pushing the stick to its edge runs. The right thumb looks around. The buttons change with what you are doing: Talk, Get in, Jump and Slap on foot, pedals, handbrake, horn and radio in a vehicle. Tap the radar for the map (pinch to zoom) and the weapon name to switch weapons. The game follows whichever input you used last, so a tablet with a keyboard works too.
 
+### Indoors
+
+Every building with a roof can be entered: walk to the front door and press E, or tap *Go in*. Go back to the door to leave. Inside, E lights fires, searches trunks, switches the television on, orders coffee, lights a candle, rings the bell, tries the loom, starts the water saw and pets the cat. Some houses have somebody at home, who minds if you open the trunk or come at night. Roofless ruins stay open to the sky, and the grill terrace of the guesthouse has no door.
+
 ### Saved games
 
 The game saves by itself: every 20 seconds if something changed, after each mission, when you get in or out of a vehicle or a building, when you pause, and when you leave the page. *Continue* on the title screen puts you back where you were, in the vehicle you were driving. A mission is saved as it was at its start and is offered again.
@@ -63,6 +67,8 @@ Code that has its own state to keep registers it: `persist.name = { get: () => j
 
 The chapel is not mapped as a building. It stands in the clearing at the top of the footpath that OpenStreetMap names after it. The satellite picture shows a small bare patch within about 10 m of that spot but no roof that can be told apart from it, so the chapel's exact position, size and roof are still a guess.
 
+**Interiors** are invented. They fill the real footprint at its real position, but no floor plan or indoor photograph of a private house was used, and the churches are laid out as Orthodox churches usually are, with the altar screen to the east. The museum's timber sawmill and the refuge's ochre dining room and bunks follow published pictures in general character only.
+
 **Invented or approximate:** all other facades, building heights where the data has none, the tree species mix, shop signs, the campsite tents, the positions of the sheepfold and beehives, and every person and event. The villagers are fictional.
 
 The Aromanian lines are short, common phrases taken from public phrasebooks. Spelling varies between sources and villages, and no native speaker has checked them. Corrections are welcome; they are all in `src/missions.js`.
@@ -99,6 +105,9 @@ python3 tools/bake.py <vectors_dir> <rasters_dir> data
 - `src/gfx.js`: materials, shadows and post-processing; three quality levels
 - `src/village.js`, `src/landmarks.js`, `src/props.js`: houses, the buildings matched to photographs, street furniture
 - `src/hotel.js`: Guesthouse Kerasies, its courtyard and its two rooms
+- `src/rooms.js`: going in and out of buildings, collision, camera and light indoors, and the interface missions use (`enter`, `spot`, `put`, `lock`)
+- `src/plans.js`, `src/decor.js`, `src/pieces.js`, `src/atlas.js`: the floor plans, the furniture, and the woven, painted and printed things in one texture
+- `src/homelife.js`: who is at home and what can be done there
 - `src/life.js`: parked cars and hens
 - `src/music.js`: the tunes and the band that plays them on the radio
 - `src/flora.js`: forest, ivy, grass, rocks
