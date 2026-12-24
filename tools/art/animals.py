@@ -22,4 +22,4 @@ for k,(m,tx,idle,walk,h) in A.items():
     for nme,a,mx in (('idle',idle,18),('walk',walk,14)):
         fl,F=psa(a); F=flip(F); n=len(F); ii=np.round(np.linspace(0,n,min(n,mx),endpoint=False)).astype(int); L[nme]=[push(F[ii].astype('<f4')),len(ii),round(fl*n/1000,3),F.shape[1]]
     meta[k]={'v':len(p),'i':t.size,'h':h,'box':[p.min(0).round(3).tolist(),p.max(0).round(3).tolist()],'cells':C,'nb':len(B),'p':push(p.astype('<f4')),'n':push(nn.astype('<f4')),'u':push(uv.astype('<f4')),'si':push(bi),'sw':push(w8),'ix':push(t.astype('<u2').copy()),'rest':push(B.astype('<f4')),**L}; print(k,meta[k]['box'],len(B),L)
-open(OUT+'/animals.bin','wb').write(buf.getvalue()); json.dump(meta,open(OUT+'/animals.json','w'),default=float); at.save(OUT+'/animals.webp',quality=88); print(buf.tell()//1024,'KB')
+import base64; open(OUT+'/animals.txt','wb').write(base64.b64encode(buf.getvalue())); json.dump(meta,open(OUT+'/animals.json','w'),default=float); at.save(OUT+'/animals.webp',quality=88); print(buf.tell()//1024,'KB')

@@ -90,3 +90,6 @@ export function canvasTex(w, h, draw, { repeat = true, srgb = true, aniso = 4 } 
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t;
 }
+
+/** Model files are stored as base64 text, because some hosts do not serve raw binaries to visitors. */
+export const unb64 = s => { const b = atob(s.trim()), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };

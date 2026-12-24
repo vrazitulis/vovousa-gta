@@ -1,8 +1,8 @@
-// Animals: skinned models and motion converted from 0 A.D. (Wildfire Games, CC-BY-SA 3.0), see tools/animals.py.
-import { THREE, MB, VMAT, clamp } from './util.js';
+// Animals: skinned models and motion converted from 0 A.D. (Wildfire Games, CC-BY-SA 3.0), see tools/art/animals.py.
+import { THREE, MB, VMAT, clamp, unb64 } from './util.js';
 let BIN, META, MAT; const geo = {};
 export async function loadAnimals(on = () => {}) {
-  const f = async (u, t) => { const r = await fetch(u); if (!r.ok) throw new Error(u); const b = await r[t](); on(t === 'arrayBuffer' ? b.byteLength : 1e5); return b; }; let img; [BIN, META, img] = await Promise.all([f('data/animals.bin', 'arrayBuffer'), f('data/animals.json', 'json'), f('tex/animals.webp', 'blob').then(createImageBitmap)]);
+  const f = async (u, t) => { const r = await fetch(u); if (!r.ok) throw new Error(u); const b = await r[t](); on(t === 'text' ? b.length * .75 : 1e5); return b; }; let img; [BIN, META, img] = await Promise.all([f('data/animals.txt', 'text').then(unb64), f('data/animals.json', 'json'), f('tex/animals.webp', 'blob').then(createImageBitmap)]);
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; MAT = new THREE.MeshStandardMaterial({ map: t, roughness: .88, envMapIntensity: .45, vertexColors: true });
 }
 function build(k, vi) {
