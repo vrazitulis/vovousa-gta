@@ -4,7 +4,7 @@ import { W, B, heightAt, groundAt, waterAt, surfAt, normalAt, collide, flowAt } 
 import { collideTrees } from './village.js';
 export { person, LOOK } from './people.js';
 import { animal, animBeast } from './animals.js';
-import { carBody, wheelG, CARM, GLASSM } from './cars.js';
+import { carBody, carFar, wheelG, CARM, GLASSM } from './cars.js';
 export { animal, animBeast };
 
 // ---------- people ----------
@@ -56,6 +56,7 @@ export function animPerson(g, dt, s) {
 }
 
 // ---------- vehicles ----------
+const FARG = {}, BODY = {};
 export const VT = {
   agrotiko: { name: 'Datsouni 1200', gr: 'Αγροτικό', max: 25, acc: 8.5, steer: .62, grip: 5.2, wb: 2.5, r: 1.0, len: 1.35, seat: [.36, .1, .1], hp: 130, wheel: .34, tw: .72, zf: 1.28, zr: -1.25, eng: 62 },
   viva: { name: 'Lada Viva 4x4', gr: 'Τζιπάκι', max: 27, acc: 9, steer: .66, grip: 6.2, wb: 2.1, r: .95, len: 1.05, seat: [.34, .07, -.1], hp: 140, wheel: .36, tw: .7, zf: 1.05, zr: -1.1, eng: 70, off: 1 },
@@ -63,15 +64,23 @@ export const VT = {
   suv: { name: 'Kolonaki Edition SUV', gr: 'Τζιπ Αθηναίου', max: 35, acc: 11, steer: .58, grip: 6.4, wb: 2.7, r: 1.1, len: 1.4, seat: [.4, .3, .05], hp: 160, wheel: .4, tw: .82, zf: 1.4, zr: -1.4, eng: 95 },
   tractor: { name: 'Massif Ferguson', gr: 'Τρακτέρ', max: 12.5, acc: 6, steer: .85, grip: 9, wb: 2, r: 1.0, len: .9, seat: [0, .8, -.6], hp: 300, wheel: .7, wf: .42, tw: .75, zf: 1.15, zr: -.7, eng: 34, off: 1 },
   papaki: { name: 'Papaki 50cc', gr: 'Παπάκι', max: 23, acc: 9.5, steer: .85, grip: 6.5, wb: 1.2, r: .45, len: .45, seat: [0, -.02, -.18], hp: 60, wheel: .28, tw: 0, zf: .62, zr: -.55, eng: 120, bike: 1 },
+  sedan: { name: 'Zastava Mirafiori', gr: 'Του παππού · never sold, never washed', max: 26, acc: 8.2, steer: .62, grip: 5.4, wb: 2.5, r: .95, len: 1.3, seat: [.36, -.04, -.12], hp: 120, wheel: .31, tw: .7, zf: 1.28, zr: -1.22, eng: 64 },
+  hatch: { name: 'Toyota Yaya', gr: 'Αυτοκίνητο ανιψιάς', max: 29, acc: 9.6, steer: .64, grip: 6.4, wb: 2.42, r: .98, len: 1.15, seat: [.36, .02, .0], hp: 120, wheel: .31, tw: .74, zf: 1.2, zr: -1.22, eng: 82 },
+  van: { name: 'Fournos Express', gr: 'Βανάκι του φούρναρη', max: 24, acc: 7.4, steer: .6, grip: 5.2, wb: 2.77, r: 1.02, len: 1.4, seat: [.38, .12, .62], hp: 160, wheel: .33, tw: .74, zf: 1.42, zr: -1.35, eng: 56 },
   donkey: { name: 'Marika the Donkey', gr: 'Η Μαρίκα', max: 9, acc: 5, steer: 1.4, grip: 12, wb: 1, r: .5, len: .5, seat: [0, .2, -.05], hp: 999, beast: 1, off: 1, bike: 1 },
 };
 export class Vehicle {
   constructor(scene, type, x, z, yaw = 0, color = '#a33') {
     Object.assign(this, { type, T: VT[type], x, z, yaw, vx: 0, vz: 0, vy: 0, y: groundAt(x, z), hp: VT[type].hp, steer: 0, driver: null, pass: null, inp: { t: 0, s: 0, b: 0 }, pitch: 0, roll: 0, air: 0, bump: 0, vis: true });
     const g = this.g = new THREE.Group(), T = this.T; this.tilt = new THREE.Group(); g.add(this.tilt); this.wheels = [];
-    if (T.beast) { this.beast = animal.donkey(); this.tilt.add(this.beast); } else { const [cb, cg] = carBody(type, color), m = new THREE.Mesh(cb, CARM); if (cg) m.add(new THREE.Mesh(cg, GLASSM)); m.castShadow = m.receiveShadow = true; this.tilt.add(m); this.body = m; for (const [sx, z, f] of T.bike ? [[0, T.zf, 1], [0, T.zr, 0]] : [[1, T.zf, 1], [-1, T.zf, 1], [1, T.zr, 0], [-1, T.zr, 0]]) { const r = f && T.wf || T.wheel, p = new THREE.Group(); p.position.set(sx * T.tw, r, z); const w = new THREE.Mesh(wheelG(r, T.bike ? .075 : T.wf && !f ? .34 : .19, T.wf ? { k: 't', hub: '#d8b23a', big: 1, rim: r * .55 } : T.bike ? { k: 'b', rim: r * .78 } : { k: type === 'suv' ? 's' : 'c', rim: r * (type === 'suv' ? .7 : .58) }), CARM); w.castShadow = true; p.add(w); g.add(p); this.wheels.push({ p, w, f, r }); } }
+    if (T.beast) { this.beast = animal.donkey(); this.tilt.add(this.beast); } else { const [cb, cg] = BODY[type + color] || (BODY[type + color] = carBody(type, color)), m = new THREE.Mesh(cb, CARM); if (cg) m.add(new THREE.Mesh(cg, GLASSM)); m.castShadow = m.receiveShadow = true; this.tilt.add(m); this.body = m; for (const [sx, z, f] of T.bike ? [[0, T.zf, 1], [0, T.zr, 0]] : [[1, T.zf, 1], [-1, T.zf, 1], [1, T.zr, 0], [-1, T.zr, 0]]) { const r = f && T.wf || T.wheel, p = new THREE.Group(); p.position.set(sx * T.tw, r, z); const w = new THREE.Mesh(wheelG(r, T.bike ? .075 : T.wf && !f ? .34 : .19, T.wf ? { k: 't', hub: '#d8b23a', big: 1, rim: r * .55 } : T.bike ? { k: 'b', rim: r * .78 } : { k: type === 'suv' ? 's' : 'c', rim: r * (type === 'suv' ? .7 : .58) }), CARM); w.castShadow = true; p.add(w); g.add(p); this.wheels.push({ p, w, f, r }); } }
     if (type === 'police') { this.lights = [['#ff2a2a', -.25], ['#2a5bff', .25]].map(([c, x]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.32, .12, .16), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, 1.66, -.3); this.tilt.add(m); return m; }); }
-    scene.add(g); this.place();
+    this.kids = [...g.children]; this.col = color; scene.add(g); this.place();
+  }
+  /** Full model near you, a light one further off, nothing beyond that. */
+  lod(d) {
+    const far = carFar && d > 34 * (W.lodScale || 1) && !this.T.beast && !this.T.bike && this.type !== 'tractor' && this.type !== 'police' && this.driver !== 'player' && !this.keep, off = d > 420 * (W.lodScale || 1); this.g.visible = !off && !this.gone; if (off || far === this.isFar) return; this.isFar = far;
+    if (far && !this.fm) { const k = this.type + this.col, q = FARG[k] || (FARG[k] = carFar(this.type, this.col)); this.fm = new THREE.Mesh(q, CARM); this.fm.castShadow = true; this.g.add(this.fm); } if (this.fm) this.fm.visible = far; for (const c of this.kids) c.visible = !far;
   }
   get speed() { return Math.hypot(this.vx, this.vz); }
   get fwd() { return this.vx * Math.sin(this.yaw) + this.vz * Math.cos(this.yaw); }

@@ -1,6 +1,6 @@
 # Grand Theft Agrotiko: Vovousa
 
-A small open-world comedy game that runs in the browser, set in the real village of Vovousa (Βοβούσα, Aromanian *Bãiasa*) in East Zagori, Epirus. You are Zisis, back from Stuttgart. There are eleven missions, a pickup, a donkey, a gossip-based police system, and a grandmother with a slipper.
+A small open-world comedy game that runs in the browser, set in the real village of Vovousa (Βοβούσα, Aromanian *Bãiasa*) in East Zagori, Epirus. You are Zisis, back from Stuttgart. There are twelve missions, a pickup, a donkey, a gossip-based police system, and a grandmother with a slipper.
 
 ## Play
 
@@ -40,6 +40,7 @@ Progress is saved in the browser after each mission.
 | The square | Two levels, ivy-covered retaining wall, brook and culvert, timber footbridge, round bastion, walnut trees, blue parasols. Heights are estimated from photographs |
 | Stone basilica with the free-standing bell tower, west bank | Matched to the view from the bridge. Taken to be St Athanasios; the map data does not name it |
 | School on the hill, and about 40 houses near the river | Roof colour, wall finish, storeys and windows read from an aerial view whose camera position was solved from the map |
+| Guesthouse Kerasies | Three stone houses round a flagged courtyard, with the galleries, arches, outside stairs, slate canopies and blue panels of the guesthouse's [own pictures](https://kerasies.gr/), on the mapped footprints. The lounge and one studio can be entered; their furniture follows the pictures. Which studio has which furniture, the room sizes, the storey heights and the parts no picture shows are estimates |
 | Valia Calda refuge | Stonework, ochre window surrounds and covered terrace from the refuge's own pictures. The overall shape follows the mapped footprint; the upper floor and roof are a guess |
 
 **Not matched to a photograph:** St George (footprint and position are mapped; the building is based on one small, distant view) and the chapel of Agia Paraskevi (no picture found).
@@ -56,6 +57,8 @@ The chapel is not mapped as a building. It stands in the clearing at the top of 
 **Invented or approximate:** all other facades, building heights where the data has none, the tree species mix, shop signs, the campsite tents, the positions of the sheepfold and beehives, and every person and event. The villagers are fictional.
 
 The Aromanian lines are short, common phrases taken from public phrasebooks. Spelling varies between sources and villages, and no native speaker has checked them. Corrections are welcome; they are all in `src/missions.js`.
+
+**Radio music:** Radio Pindos plays dances of Epirus (sta tria, pogonisios, tsamikos, zagorisios, berati and a lament). Radio Voras plays Macedonia and Thrace (syrtos, leventikos, a gaida tune, zonaradikos and baidouska). The rhythms, scales and instruments are the traditional ones. The melodies were written for this game in that style: they are not transcriptions of particular folk songs, and there are no recordings.
 
 ## Data sources
 
@@ -85,6 +88,9 @@ python3 tools/bake.py <vectors_dir> <rasters_dir> data
 - `src/world.js`: terrain, water, bridges, sky, collision, routing
 - `src/gfx.js`: materials, shadows and post-processing; three quality levels
 - `src/village.js`, `src/landmarks.js`, `src/props.js`: houses, the buildings matched to photographs, street furniture
+- `src/hotel.js`: Guesthouse Kerasies, its courtyard and its two rooms
+- `src/life.js`: parked cars and hens
+- `src/music.js`: the tunes and the band that plays them on the radio
 - `src/flora.js`: forest, ivy, grass, rocks
 - `src/people.js`, `src/animals.js`, `src/cars.js`: models and animation
 - `src/actors.js`: behaviour and vehicle physics
