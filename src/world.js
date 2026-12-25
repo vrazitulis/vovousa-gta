@@ -67,7 +67,7 @@ function levelRoads() {
   }
 }
 function stampRoads() {
-  surf = new Uint8Array(N * N); const T = c => c === 'secondary' || c === 'unclassified' ? 1 : c === 'residential' || c === 'service' || c === 'pedestrian' ? 2 : 3;
+  surf = new Uint8Array(N * N); const T = c => W.past && c !== 'residential' && c !== 'pedestrian' ? 3 : c === 'secondary' || c === 'unclassified' ? 1 : c === 'residential' || c === 'service' || c === 'pedestrian' ? 2 : 3;
   for (const r of W.j.roads) { const t = T(r.c), hw = HW[r.c] + .6; for (let k = 0; k < r.p.length - 1; k++) { const [x, z] = r.p[k], [x2, z2] = r.p[k + 1], n = Math.ceil(Math.hypot(x2 - x, z2 - z) / 1.5) + 1;
     for (let s = 0; s <= n; s++) { const px = lerp(x, x2, s / n), pz = lerp(z, z2, s / n), R = Math.ceil(hw / C); const ci = Math.round((px - B.x0) / C), cj = Math.round((pz - B.z0) / C);
       for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) if (i >= 0 && j >= 0 && i < N && j < N && Math.hypot(B.x0 + i * C - px, B.z0 + j * C - pz) <= hw) { const q = j * N + i; if (!surf[q] || t < surf[q]) surf[q] = t; } } } }
@@ -126,7 +126,7 @@ export function noiseTex() {
 }
 // Ground layers in tex/ground.webp: 0 meadow 1 dry grass 2 pine litter 3 rock 4 river cobbles 5 track 6 flagstones 7 asphalt
 function terrainMat() {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: .35 }); m.defines.HQ = 1;
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: .35 }); m.defines.HQ = 1; if (W.past) m.defines.PAST = 1;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { mA: { value: W.maskA }, mB: { value: W.maskB }, sat: { value: W.sat }, nz: { value: W.noise }, gA: { value: T.ground }, gN: { value: T.groundN }, uTime: W.uniforms.uTime });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vN2=normal;');
@@ -147,6 +147,9 @@ function terrainMat() {
       float dry=smoothstep(.36,.62,lum*1.4+n0.r*.5+n1.g*.25-.12), fw=smoothstep(.34,.72,forest+n1.r*.30-.15+(n2.g-.5)*.2);
       float rk=smoothstep(.36,.5,slope+n1.g*.16-.08+(n2.r-.5)*.06), gr=1.-smoothstep(.6,6.,dw+n1.r*5.-2.5+(n2.r-.5)*2.);
       float td=(1.-smoothstep(-.35,.45,dd+w*1.1)), mid=smoothstep(.55,.2,abs(dd+1.7))*step(dd,-.9)*.8, cb=1.-smoothstep(-.1,.14,dc+w*.35), as=1.-smoothstep(-.04,.05,da+w*.16), edge=1.-smoothstep(.0,.9,da+w*.8);
+      #ifdef PAST
+      td=max(td,as); as=0.;
+      #endif
       td*=1.-mid*smoothstep(.35,.6,n1.g+n2.r*.3); float r=1.; as*=r; r*=1.-as; cb*=r; r*=1.-cb; edge*=r*.85; td=max(td*r,edge); r*=1.-td; gr*=r; r-=gr; rk*=r; r-=rk; fw*=r; r-=fw; float g1=r*dry,g0=r-g1;
       wA=vec4(0.);wN=vec3(0.);wR=0.; float big=(.72+.36*n0.g)*(.74+.52*n1.r)*(.86+.28*n2.g); vec3 sT=mix(vec3(1.),S/max(lum,.05)*vec3(.95,1.02,.85),.35);
       lay(wA,wN,wR,g0,0.,.24,.95,vec3(.57,.68,.47)*sT*big); lay(wA,wN,wR,g1,1.,.21,.97,vec3(.74,.77,.58)*sT*big); lay(wA,wN,wR,fw,2.,.28,.96,vec3(.80,.78,.74)*big);
