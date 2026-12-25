@@ -1,0 +1,26 @@
+// Recorded instruments for the radio: single notes of a clarinet, a violin, trumpets, a tuba, a steel-string guitar (as the lute) and a cello.
+// Sample set: tonejs-instruments (npm, MIT). tools/art/band.py cuts them into data/band.mp3 and prints this table: [midi, start, length, loop from, loop to].
+export const TAB = {"clar":[[50.0,0.1,3.05,1.26,3.0],[53.0,3.23,3.05,1.26,3.0],[58.0,6.36,3.05,1.26,3.0],[62.0,9.49,3.05,1.26,3.0],[65.06,12.62,3.05,1.26,3.0],[70.0,15.75,3.05,1.26,3.0],[74.0,18.88,3.05,1.26,3.0],[77.0,22.01,3.05,1.26,3.0]],"viol":[[57.0,25.14,3.05,1.26,3.0],[59.84,28.27,3.05,1.26,3.0],[64.0,31.4,3.05,1.26,3.0],[67.12,34.53,3.05,1.26,3.0],[69.12,37.66,3.05,1.26,3.0],[72.0,40.79,3.05,1.26,3.0],[76.28,43.92,3.05,1.26,3.0],[79.0,47.05,3.05,1.26,3.0]],"trum":[[52.9,50.18,2.05,0.84,2.0],[57.0,52.31,2.05,0.84,2.0],[62.94,54.44,2.05,0.84,2.0],[67.0,56.57,2.05,0.84,2.0],[74.0,58.7,2.05,0.84,2.0],[77.0,60.83,2.05,0.84,2.0]],"tuba":[[28.78,62.96,1.0],[34.0,64.04,1.0],[41.0,65.12,1.0],[46.0,66.2,1.0]],"lute":[[40.0,67.28,1.8],[45.0,69.16,1.8],[50.0,71.04,1.8],[55.0,72.92,1.8],[60.0,74.8,1.8],[64.0,76.68,1.8],[69.0,78.56,1.8]],"cell":[[45.0,80.44,3.05,1.26,3.0]]};
+/** Decodes the file and cuts it into one buffer per note. */
+export async function loadSamples(C, url = 'data/band.mp3') {
+  const all = await C.decodeAudioData(await (await fetch(url)).arrayBuffer()), sr = all.sampleRate, d = all.getChannelData(0); let on = 0; while (on < sr * .4 && Math.abs(d[on]) < .004) on++; const off = Math.max(-.06, Math.min(.1, on / sr - .1)); // some browsers keep the silence in front
+  const out = {}; for (const k in TAB) out[k] = TAB[k].map(([m, s, l, a, b]) => { const n = Math.floor(l * sr), buf = C.createBuffer(1, n, sr), i = Math.max(0, Math.round((s + off) * sr)); buf.copyToChannel(d.subarray(i, i + n), 0); return { m, buf, a, b }; }); return out;
+}
+export const nearest = (L, m) => L.reduce((p, q) => Math.abs(q.m - m) < Math.abs(p.m - m) ? q : p);
+/** A melody instrument that breathes: neighbouring notes glide on one recording, wider steps and new phrases start a new one. */
+export class Lead {
+  constructor(C, set, outs, v, pan, { bend = .02, vib = .011, rate = 5.4, tongue = .12, eq = [] } = {}) {
+    Object.assign(this, { C, set, v, bend, vib, tongue, smp: 1, cur: null }); this.bus = C.createGain(); let x = this.bus; for (const [ty, f, q, db] of eq) { const b = C.createBiquadFilter(); b.type = ty; b.frequency.value = f; b.Q.value = q; if (db) b.gain.value = db; x.connect(b); x = b; } if (C.createStereoPanner) { const p = C.createStereoPanner(); p.pan.value = pan; x.connect(p); x = p; } for (const o of outs) x.connect(o); this.l = C.createOscillator(); this.l.frequency.value = rate; this.l.start();
+  }
+  voice(t, m, soft) { const C = this.C, q = nearest(this.set, m), s = C.createBufferSource(), g = C.createGain(), lg = C.createGain(); s.buffer = q.buf; s.loop = true; s.loopStart = q.a; s.loopEnd = q.b; g.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, t); this.l.connect(lg); lg.connect(s.playbackRate); s.connect(g).connect(this.bus); s.start(t, soft ? .16 : 0); s.onended = () => { g.disconnect(); lg.disconnect(); }; return this.cur = { s, g: g.gain, lg: lg.gain, r: s.playbackRate, m0: q.m, m, end: t }; }
+  drop(t, tc = .03) { const c = this.cur; if (!c) return; for (const p of [c.g, c.lg, c.r]) p.cancelScheduledValues(t); c.g.setTargetAtTime(0, t, tc); try { c.s.stop(t + tc * 9); } catch { /* over */ } this.cur = null; }
+  note(t, m, d, o, up, k, fall) {
+    let c = this.cur; const leg = c && t - c.end < .09, far = c && (Math.abs(m - c.m) > 5 || Math.abs(m - c.m0) > 4.5); let from = leg ? c.m : null; if (!leg || far || Math.random() < this.tongue) { this.drop(t, leg ? .025 : .03); c = this.voice(t, m, leg); }
+    const R = x => 2 ** ((x - c.m0) / 12), v = this.v * k * (.9 + Math.random() * .2); for (const p of [c.g, c.r, c.lg]) p.cancelScheduledValues(t - .08); const jump = from === null ? 0 : m - from;
+    if (o === '/' || o === '\\') { const a = m + (o === '/' ? -2.4 : 2.6), s = Math.min(.38, d * .5); c.r.setValueAtTime(R(a), t); c.r.setTargetAtTime(R(a + (m - a) * .3), t, s * .3); c.r.setTargetAtTime(R(m), t + s * .35, s * .22); }
+    else if (from !== null && Math.abs(jump) <= 5) { c.r.setValueAtTime(R(from), t); c.r.setTargetAtTime(R(m), t, jump < -1 && d > .32 ? this.bend * 3.2 : this.bend); } else { c.r.setValueAtTime(R(m - .35), t); c.r.setTargetAtTime(R(m), t, .02); }
+    if (o === '~' && d > .17) { const q = Math.min(.08, d * .24); c.r.setTargetAtTime(R(up), t + q, .010); c.r.setTargetAtTime(R(m), t + q * 1.9, .012); } if (o === '%') { let q = t + .14, hi = 1; while (q < t + d * .74) { c.r.setTargetAtTime(R(hi ? up : m), q, .012); hi = !hi; q += .078; } c.r.setTargetAtTime(R(m), q, .012); }
+    c.g.setTargetAtTime(v, t, leg ? .02 : .028); if (d > .5) { c.g.setTargetAtTime(v * .74, t + .16, d * .2); c.g.setTargetAtTime(v * 1.06, t + d * .45, d * .16); } else c.g.setTargetAtTime(v * .82, t + d * .4, d * .3);
+    c.lg.setValueAtTime(0, t); if (d > .4) c.lg.setTargetAtTime(this.vib * R(m), t + d * .32, d * .14); const e = t + d * (d > .3 ? .95 : .92); if (fall && d > .7) c.r.setTargetAtTime(R(m - 2.6), e - .20, .09); c.g.setTargetAtTime(.0001, e, .03); c.lg.setTargetAtTime(0, e, .03); c.m = m; c.end = t + d;
+  }
+}
