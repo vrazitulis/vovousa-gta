@@ -1,6 +1,8 @@
 # Grand Theft Agrotiko: Vovousa
 
-A small open-world comedy game that runs in the browser, set in the real village of Vovousa (Βοβούσα, Aromanian *Bãiasa*) in East Zagori, Epirus. You are Zisis, back from Stuttgart. There are 37 missions and five odd jobs, every building can be entered, and there is a pickup, a donkey, a gossip-based police system, and a grandmother with a slipper.
+A small open-world comedy game that runs in the browser, set in the real village of Vovousa (Βοβούσα, Aromanian *Bãiasa*) in East Zagori, Epirus. You are Zisis, back from Stuttgart. There are 46 missions in the present, seven more in 1943, and five odd jobs. Every building can be entered, everybody talks aloud, bears come down at night, and there is a pickup, a donkey, a gossip-based police system, and a grandmother with a slipper.
+
+**This is the `experimental` branch.** It is a test version and is not the one on GitHub Pages. Saved games and save codes from the published version load here.
 
 ## Play
 
@@ -18,8 +20,10 @@ Then go to <http://localhost:8000>. It needs WebGL 2. Opening `index.html` strai
 | Mouse | look |
 | Shift · Space | run · jump or handbrake |
 | E | talk, take, get in or out of a vehicle (Enter also works for vehicles), go in and out of buildings, use things indoors |
-| Left click · 1–3 | slap · choose weapon |
-| R · H · V · M | radio · horn · view · map |
+| Left click · 1–6 | slap, swing or shoot · choose weapon |
+| Right click | aim |
+| R | reload on foot, change the radio station in a vehicle |
+| H · V · M · N | horn · view · map · sound on or off |
 | J | jobs: open, locked and done, with the way to each |
 | Esc | pause, save, load |
 
@@ -36,6 +40,24 @@ The game saves by itself: every 20 seconds if something changed, after each miss
 The pause menu has three slots of your own, and *Copy save code* or *Save as file* to move a game to another browser or phone. Saves live in the browser's `localStorage`. If that is blocked or full, the game falls back to one small cookie, then to the open tab, and says so. Damaged saves are put aside and the previous copy is used. Graphics, sound, view and radio station are kept per device and are not part of a save.
 
 Code that has its own state to keep registers it: `persist.name = { get: () => json, set: json => {} }` (`src/game.js`).
+
+### Voices
+
+About 1,600 lines are spoken: the dialogue, what people call out in the street, and the sellers' loudspeakers. Each character has a voice of their own. They were made beforehand with [Piper](https://github.com/OHF-Voice/piper1-gpl), a text-to-speech program, and are loaded in small packs when needed, so no text is sent anywhere. Lines that change with the situation (names, prices) are mumbled instead. The pause menu turns the voices down or off. Greek and Aromanian words inside English sentences are pronounced by rule and are not always right.
+
+### Bears and guns
+
+At night bears come down and attack: run indoors, get into a car, or shoot. Barba-Stergios lends you his grandfather's shotgun in *Grandfather's Double*; other weapons turn up in later missions. Shooting at people brings the police.
+
+### Sellers
+
+Every now and then a fruit seller, a scrap man or a chair seller drives through the village with a tin loudspeaker. Stop them to buy or sell something. Each of the three has a mission in which you do the driving and shouting.
+
+### 1943
+
+Beside the church of St George a gate leads back to October 1943, to seven missions with the partisans and the villagers, up to the day the village was burned. Your present-day game waits on the other side, and one more mission opens there afterwards.
+
+Vovousa was burned by German forces on 23 October 1943, and only the church of St George (1814) survived ([Wikipedia](https://en.wikipedia.org/wiki/Vovousa); also reported by Ta Nea, Ethnos and xiromeropress.gr). That much is history. Everybody in these missions, the fighting in and around the village, and the look of the houses before the fire are invented; no source for a battle in the village was found, and no photograph from before the fire.
 
 ### Mission pack A: indoors, among neighbours
 
@@ -84,7 +106,7 @@ Thirty-seven missions that open one after another as you do favours for the vill
 
 **From geodata:** terrain, the course of the Aoos and its streams, roads and paths, building footprints and positions, bridges, weirs and the square. One game metre is one real metre. The playable area is 4 × 4 km, with a further 30 km of landscape around it. The origin is the 1748 stone bridge (39.93695 N, 21.04905 E).
 
-**From satellite imagery:** the mapped outlines were compared one by one with a 0.5 m satellite picture of 22 July 2024 and corrected by hand (`tools/roofs.json`). 74 outlines were redrawn, 25 moved by a few metres, 8 missing sheds and wings added and 13 removed where the picture shows no building. For 241 of the 261 buildings the roof also follows the picture: red or orange sheet and tile, old brown tile, slate, grey or white sheet, or a flat concrete slab, with its measured colour. Five are ruins or unfinished houses. Seven lanes were moved because a house stood on them (`tools/roads.json`). The picture is accurate to about 5 m, so everything was first aligned to the map. Roof pitches, which way a lean-to falls, building heights and houses hidden under trees remain guesses.
+**From satellite imagery:** the mapped outlines were compared one by one with a 0.5 m satellite picture of 22 July 2024 and corrected by hand (`tools/roofs.json`). 74 outlines were redrawn, 25 moved by a few metres, 8 missing sheds and wings added and 13 removed where the picture shows no building. For 241 of the 261 buildings the roof also follows the picture: red or orange sheet and tile, old brown tile, slate, grey or white sheet, or a flat concrete slab, with its measured colour. Five are ruins or unfinished houses. Seven lanes were moved because a house stood on them (`tools/roads.json`). Several houses round the river were checked again against a 2016 drone film, [Vovousa from Above](https://www.youtube.com/watch?v=D9TNtahVz_8). The picture is accurate to about 5 m, so everything was first aligned to the map. Roof pitches, which way a lean-to falls, building heights and houses hidden under trees remain guesses.
 
 **Trees:** about 280,000. Some 199,000 come from the 1 m canopy height model. That model misses much of the woodland along the river and between the houses, so the rest are placed where Sentinel-2 shows woodland, or along the banks and in the gardens as photographs show it.
 
@@ -96,12 +118,15 @@ Thirty-seven missions that open one after another as you do favours for the vill
 | The square | Two levels, ivy-covered retaining wall, brook and culvert, timber footbridge, round bastion, walnut trees, blue parasols. Heights are estimated from photographs |
 | Church of St Athanasios, west bank | South porch with its seven arches, windows, bell tower, wall, steps, fence and wellhead, from several photographs. The caption of one names it |
 | Church of St George, 1814 | Slate roof, long low gallery, the row of small upper windows, bell tower beside the gate, paved yard and the plane tree in its stone ring. The photographs show the south and east; the north and west sides and the apse follow other Zagori churches of that time |
-| The old school | Stone, tall windows, small pediment, red roof, playground. The map data gives its outline the name of the church next door; the game corrects that |
+| The old school | Stone, tall windows, small pediment, red roof; the walled terrace with its iron railing, wash-house, swing, slide and roundabout follow a drone film. The map data gives its outline the name of the church next door; the game corrects that |
+| La Pounti, the kafeneio | In the slate house between the square and the river, where the real one is. Its furniture is invented |
+| La Puntica, the small bridge | One thin stone arch with a flat top and no rail over the Asproréma, from a photograph on epirusexplorer.com. Its size is estimated |
 | Museum of Hydrokinesis | Two interior photographs show a timber sawmill driven by water, so it is built as one. Its outside walls and the wheel are estimates |
 | Slate house by the river, the large white and stone house above the square, and about 50 other houses | Wall finish, storeys, windows, shutters and balconies as far as photographs show them, some from a distance. Roof colours follow the satellite picture |
 | Agia Paraskevi | Chapel, slate-roofed porch, bell arch and the whole interior (coffered ceiling, low icon screen, oak stalls, candle stands), from photographs supplied by a visitor. The east end, the north windows and the exact length are guesses |
 | Guesthouse Kerasies | Three stone houses round a flagged courtyard, with the galleries, arches, outside stairs, slate canopies and blue panels of the guesthouse's [own pictures](https://kerasies.gr/), on the mapped footprints. The lounge and one studio can be entered; their furniture follows the pictures. Which studio has which furniture, the room sizes, the storey heights and the parts no picture shows are estimates |
-| Valia Calda refuge | Stone ground floor, ochre window surrounds, set-back upper floor and grey hipped roof from a photograph of its meadow side, plus the covered terrace from the refuge's own pictures. The far side is a guess |
+| Valia Calda refuge | Both long sides, the terrace and veranda, the bar, the dining hall and the corridor follow the [refuge's own pictures](https://katafigiovaliacalda.eu/). In front of it stands an open, roofed seating area, not a house. How the rooms connect and their sizes are guesses |
+| Huts and barns on the way to the refuge | The satellite picture shows small sheds and barns there, so they are timber and sheet-metal huts now. Their heights and details are guesses |
 
 **Not matched to a photograph:** most houses away from the river and the square. The ground of the two churchyards and the school yard was levelled by hand, because the elevation model is too coarse to show their terraces.
 
@@ -122,7 +147,7 @@ The chapel is not mapped as a building. It stands in the clearing at the top of 
 
 The Aromanian lines are short, common phrases taken from public phrasebooks. Spelling varies between sources and villages, and no native speaker has checked them. Corrections are welcome; they are all in `src/missions.js`.
 
-**Radio music:** Radio Pindos plays dances of Epirus (sta tria, pogonisios, tsamikos, zagorisios, berati and a lament). Radio Voras plays Macedonia and Thrace (syrtos, leventikos, a gaida tune, zonaradikos and baidouska). The rhythms, scales and instruments are the traditional ones. The melodies were written for this game in that style: they are not transcriptions of particular folk songs, and there are no recordings.
+**Radio music:** Radio Pindos plays dances of Epirus (sta tria, pogonisios, tsamikos, zagorisios, berati and a lament). Radio Voras plays Macedonia and Thrace (syrtos, leventikos, a gaida tune, zonaradikos and baidouska). The rhythms, scales and instruments are the traditional ones. The melodies were written for this game in that style: they are not transcriptions of particular folk songs. The band plays them on short recorded notes of a clarinet, violin, lute (a guitar), trumpet, tuba and cello.
 
 ## Data sources
 
@@ -134,6 +159,9 @@ The Aromanian lines are short, common phrases taken from public phrasebooks. Spe
 | Meta / World Resources Institute canopy height, 1 m | trees | CC BY 4.0 |
 | [0 A.D.](https://play0ad.com) by Wildfire Games | animals (`data/animals.*`, `tex/animals.webp`), and the source images for the ground, stone, roof, bark and leaf textures in `tex/` | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), modified |
 | [MakeHuman](https://static.makehumancommunity.org/about/license.html) core assets | villagers (`data/people.*`, `tex/people*`) | CC0 |
+| [tonejs-instruments](https://github.com/Makefully-Studios/tonejs-instruments) samples, from the npm packages `tonejs-instrument-*-mp3` | radio (`data/band.mp3`) | MIT, as stated by the packages |
+| Piper voice [en_US-libritts_r](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/libritts_r/medium), trained on LibriTTS-R | most voices (`data/voice/`) | CC BY 4.0 |
+| Piper voices [el_GR-rapunzelina](https://huggingface.co/rhasspy/piper-voices/tree/main/el/el_GR/rapunzelina/medium) and [de_DE-thorsten](https://huggingface.co/rhasspy/piper-voices/tree/main/de/de_DE/thorsten/medium) | Greek and Aromanian lines; the soldiers of 1943 | CC0 |
 | Copernicus Sentinel-2 | ground colour, map | contains modified Copernicus Sentinel data 2024–2025 |
 
 The files derived from 0 A.D. art are shared under the same CC BY-SA 3.0 licence. `data/world.json` is derived from OpenStreetMap and is available under the [ODbL](https://opendatacommons.org/licenses/odbl/). [Three.js](https://threejs.org) is bundled in `lib/` (MIT).
@@ -146,7 +174,7 @@ The baked files are already in `data/`. To make them again (Python with numpy, s
 python3 tools/bake.py <vectors_dir> <rasters_dir> data
 ```
 
-`tools/roofs.json` and `tools/roads.json` hold the hand-traced corrections, which `bake.py` applies. `tools/fetch_vectors.py` and `tools/fetch_rasters.py` download the inputs. `tools/art/` holds the scripts that baked the textures, animals and villagers from the 0 A.D. and MakeHuman packages.
+`tools/roofs.json` and `tools/roads.json` hold the hand-traced corrections, which `bake.py` applies. `tools/fetch_vectors.py` and `tools/fetch_rasters.py` download the inputs. `tools/art/` holds the scripts that baked the textures, animals and villagers from the 0 A.D. and MakeHuman packages, the radio's samples (`band.py`) and the spoken lines (`lines.cjs` collects them, `voices.py` records them). After a change to the dialogue, run those two again; lines without a recording are mumbled.
 
 ## Code
 
@@ -169,6 +197,11 @@ python3 tools/bake.py <vectors_dir> <rasters_dir> data
 - `src/missions_a.js`: the thirteen indoor missions
 - `src/chapel.js`: the inside of Agia Paraskevi
 - `src/missions_b.js`: the twelve outdoor missions and the odd jobs
+- `src/missions_c.js`, `src/missions_d.js`, `src/missions_e.js`: the refuge and the gun missions; the travelling sellers; the gate and 1943
+- `src/past.js`: the village as it might have looked in 1943, and after the fire
+- `src/guns.js`: weapons, armed opponents, bears at night
+- `src/drone.js`, `src/huts.js`, `src/refuge.js`: houses corrected from the drone film; huts and barns; the refuge
+- `src/sampler.js`, `src/speech.js`: instrument samples for the radio; spoken lines
 - `src/touch.js`: touch controls
 - `src/ui.js`, `src/audio.js`, `src/main.js`: interface, synthesised sound and radio, start-up and input
 - `tests/bots.js`: bots that play each mission. Load it into the page, then run `await bots.run('pita', true)`.
