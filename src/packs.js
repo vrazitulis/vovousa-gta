@@ -2,3 +2,4 @@
 import './missions_a.js';
 import './missions_b.js';
 import './missions_c.js';
+import './missions_d.js';
