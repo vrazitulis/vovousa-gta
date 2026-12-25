@@ -20,7 +20,10 @@ export async function loadWorld(prog) {
   for (const [x0, z0, x1, z1, y, bw, be, bn, bs] of W.pads) for (let j = Math.ceil((z0 - bn - B.z0) / C); B.z0 + j * C <= z1 + bs; j++) for (let i = Math.ceil((x0 - bw - B.x0) / C); B.x0 + i * C <= x1 + be; i++) { const x = B.x0 + i * C, z = B.z0 + j * C, d = Math.max((x0 - x) / bw, (x - x1) / be, (z0 - z) / bn, (z - z1) / bs, 0), k = 1 - d * d * (3 - 2 * d), q = j * N + i; if (d < 1) H[q] += (y - H[q]) * k; }
   for (const r of wj.roads) for (const p of r.p) if (p[0] > 56 && p[0] < 76 && Math.abs(p[1] + 88.5) < 1.2) p[1] = -94.2; // round the plane tree in the yard of St George
   for (const r of wj.roads) { const near = p => Math.hypot(p[0] + 432, p[1] + 879.6) < 4, i = r.p.findIndex(near); if (i > 0) r.p.splice(i, r.p.filter(near).length, [-430.6, -885.4], [-438, -883]); } // the footpath crosses the lawn of Agia Paraskevi, not its walls
-  W.H = H; stampWater(); stampRoads(); buildGraph();
+  { const b = wj.bridges.find(b => b.k === 'foot'), L = Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]), ux = (b.b[0] - b.a[0]) / L, uz = (b.b[1] - b.a[1]) / L; // La Puntica: the Asproréma has cut a proper bed under the arch
+    for (let j = -14; j <= 14; j++) for (let i = -14; i <= 14; i++) { const q = Math.round((b.a[1] + uz * 17 - B.z0) / C + j) * N + Math.round((b.a[0] + ux * 17 - B.x0) / C + i), x = B.x0 + q % N * C - b.a[0], z = B.z0 + (q / N | 0) * C - b.a[1], s = x * ux + z * uz, t = Math.abs(x * uz - z * ux), k = clamp((6.2 - Math.abs(s - 17)) / 2.4, 0, 1) * clamp((24 - t) / 10, 0, 1); H[q] -= Math.max(0, H[q] - 978.7) * k; }
+    b.b = [b.a[0] + ux * 38.5, b.a[1] + uz * 38.5]; b.yb = heightAt(...b.b) + .05; }
+  W.H = H; stampWater(); levelRoads(); stampRoads(); buildGraph();
 }
 export function heightAt(x, z) {
   if (W.room && W.room.has(x, z)) return W.room.y; // the floor of the building the player is in (rooms.js)
@@ -47,6 +50,22 @@ function stampWater() {
 /** Marks an outline as paved, so no grass grows on it. */
 W.pave = P => { const xs = P.map(p => p[0]), zs = P.map(p => p[1]); for (let j = Math.floor((Math.min(...zs) - B.z0) / C); j <= Math.ceil((Math.max(...zs) - B.z0) / C); j++) for (let i = Math.floor((Math.min(...xs) - B.x0) / C); i <= Math.ceil((Math.max(...xs) - B.x0) / C); i++) { const x = B.x0 + i * C, z = B.z0 + j * C; if ([[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]].some(([a, b]) => inPoly(P, x + a, z + b))) surf[j * N + i] = surf[j * N + i] || 2; } };
 export const HW = { secondary: 3.3, unclassified: 2.4, residential: 1.9, service: 1.7, track: 1.7, path: .7, footway: .7, steps: .8, pedestrian: 1.5 };
+/** Beds every road into the hillside: level from edge to edge, smooth lengthways, and a metre clear of the river. Bridges and the paved square keep their heights. */
+function levelRoads() {
+  const fix = new Uint8Array(N * N), K = (x, z) => Math.round((z - B.z0) / C) * N + Math.round((x - B.x0) / C), near = W.j.bridges.map(b => [b, Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1])]), pads = W.pads.map(p => [p[0] - 1, p[1] - 1, p[2] + 1, p[3] + 1]);
+  const kept = (x, z) => { if (inPoly(W.j.plaza, x, z) || inPoly(W.j.low, x, z) || W.j.lane && inPoly(W.j.lane, x, z)) return 2; for (const [b, L] of near) { const ux = (b.b[0] - b.a[0]) / L, uz = (b.b[1] - b.a[1]) / L, s = (x - b.a[0]) * ux + (z - b.a[1]) * uz, t = Math.abs((x - b.a[0]) * uz - (z - b.a[1]) * ux); if (s > -3 && s < L + 3 && t < 7) return 1; } return 0; };
+  for (const cl of [['secondary'], ['unclassified'], ['residential', 'pedestrian', 'service'], ['track']]) { const bed = new Map();
+    for (const r of W.j.roads) { if (!cl.includes(r.c)) continue; const hw = HW[r.c], Q = [];
+      for (let k = 0; k < r.p.length - 1; k++) { const [x, z] = r.p[k], [x2, z2] = r.p[k + 1], n = Math.max(1, Math.ceil(Math.hypot(x2 - x, z2 - z) / 2)); for (let s = k ? 1 : 0; s <= n; s++) Q.push([lerp(x, x2, s / n), lerp(z, z2, s / n)]); }
+      const n = Q.length, y = Q.map(([x, z]) => heightAt(x, z)), a = Q.map(([x, z]) => kept(x, z) || fix[K(x, z)]);
+      for (let i = 0; i < n; i++) if (!a[i]) { const [x, z] = Q[i], [x0, z0] = Q[Math.max(0, i - 1)], [x1, z1] = Q[Math.min(n - 1, i + 1)], l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = (z1 - z0) / l * hw, nz = -(x1 - x0) / l * hw, w = Math.max(waterAt(x, z), waterAt(x + nx, z + nz), waterAt(x - nx, z - nz)), c = r.c === 'track' ? 0 : .5; y[i] = Math.max(lerp(y[i], (heightAt(x + nx, z + nz) + heightAt(x - nx, z - nz)) / 2, c * .5), w > y[i] - 3 ? w + 1 : -1e9); }
+      for (let q = 0; q < 26; q++) { let p = y[0]; for (let i = 1; i < n - 1; i++) { const o = y[i]; if (!a[i]) y[i] = o * .4 + (p + y[i + 1]) * .3; p = o; } }
+      for (let i = 0; i < n; i++) { const [x, z] = Q[i], q0 = Math.max(0, i - 1), q1 = Math.min(n - 1, i + 1), tl = Math.hypot(Q[q1][0] - Q[q0][0], Q[q1][1] - Q[q0][1]) || 1, tx = (Q[q1][0] - Q[q0][0]) / tl, tz = (Q[q1][1] - Q[q0][1]) / tl, sl = (y[q1] - y[q0]) / tl, R = hw + 4.6, i0 = Math.ceil((x - R - B.x0) / C), i1 = (x + R - B.x0) / C, j0 = Math.ceil((z - R - B.z0) / C), j1 = (z + R - B.z0) / C; for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j++) for (let e = Math.max(0, i0); e <= Math.min(N - 1, i1); e++) { const d = Math.hypot(B.x0 + e * C - x, B.z0 + j * C - z); if (d > R) continue; const q = j * N + e, o = bed.get(q); if (!o || d < o[0]) bed.set(q, [d, y[i] + clamp((B.x0 + e * C - x) * tx + (B.z0 + j * C - z) * tz, -1.5, 1.5) * sl, hw]); } }
+    }
+    for (const [q, [d, y, hw]] of bed) { if (fix[q]) continue; const x = B.x0 + q % N * C, z = B.z0 + (q / N | 0) * C; if (kept(x, z) || pads.some(p => x > p[0] && x < p[2] && z > p[1] && z < p[3])) continue; const k = 1 - clamp((d - hw - 1.3) / 3.3, 0, 1), f = k * k * (3 - 2 * k); H[q] += (y - H[q]) * f; }
+    for (const [q, [d, , hw]] of bed) if (d <= hw + 1.3) fix[q] = 1;
+  }
+}
 function stampRoads() {
   surf = new Uint8Array(N * N); const T = c => c === 'secondary' || c === 'unclassified' ? 1 : c === 'residential' || c === 'service' || c === 'pedestrian' ? 2 : 3;
   for (const r of W.j.roads) { const t = T(r.c), hw = HW[r.c] + .6; for (let k = 0; k < r.p.length - 1; k++) { const [x, z] = r.p[k], [x2, z2] = r.p[k + 1], n = Math.ceil(Math.hypot(x2 - x, z2 - z) / 1.5) + 1;
@@ -196,15 +215,19 @@ export function buildWater(scene) {
 export function buildBridges(scene, mats) {
   const st = new MB(), wd = new MB();
   for (const b of W.j.bridges) {
-    const [ax, az] = b.a, [bx, bz] = b.b, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz, nz = -ux, stone = b.k === 'stone', hw = stone ? 1.4 : b.k === 'foot' ? 1.1 : (L > 40 ? 4 : 2.5), arch = stone ? 11 : 0;
-    const top = s => lerp(b.ya, b.yb, s / L) + (stone ? (b.w + 11.35 - lerp(b.ya, b.yb, .5)) * Math.pow(Math.sin(Math.PI * clamp(s / L, 0, 1)), 1.25) : .06);
+    const [ax, az] = b.a, [bx, bz] = b.b, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz, nz = -ux, stone = b.k === 'stone', small = b.k === 'foot', old = stone || small, hw = stone ? 1.4 : small ? 1.15 : (L > 40 ? 4 : 2.5), arch = stone ? 11 : small ? 5.1 : 0, CR = 983.95;
+    const top = small ? s => s < 9.5 ? lerp(b.ya + .05, CR, s / 9.5) : s < 24 ? CR + .22 * Math.max(0, Math.cos((s - 17) / 7.5 * Math.PI / 2)) : lerp(CR, b.yb, (s - 24) / (L - 24)) : s => lerp(b.ya, b.yb, s / L) + (stone ? (b.w + 11.35 - lerp(b.ya, b.yb, .5)) * Math.pow(Math.sin(Math.PI * clamp(s / L, 0, 1)), 1.25) : .06);
     W.decks.push({ b, at(x, z) { const s = (x - ax) * ux + (z - az) * uz, t = (x - ax) * nx + (z - az) * nz; return s < 0 || s > L || Math.abs(t) > hw + .15 ? null : top(s); } });
-    const pt = (s, t, y) => [ax + ux * s + nx * t, y, az + uz * s + nz * t], n = stone ? 82 : 8, mid = L / 2 - (stone ? .5 : 0);
-    const bot = s => { const g = Math.min(heightAt(ax + ux * s, az + uz * s), b.w) - 2.5; if (!stone) return top(s) - .8; const d = Math.abs(s - mid); return d < arch ? b.w - .6 + (top(mid) - 1.05 - b.w + .6) * Math.sqrt(1 - (d / arch) ** 2) : g; };
+    const pt = (s, t, y) => [ax + ux * s + nx * t, y, az + uz * s + nz * t], n = stone ? 82 : small ? 96 : 8, mid = small ? 17 : L / 2 - (stone ? .5 : 0);
+    const bot = s => { const g = Math.min(heightAt(ax + ux * s, az + uz * s), b.w) - 2.5; if (!old) return top(s) - .8; const d = Math.abs(s - mid); return d < arch ? b.w - .6 + (top(mid) - (small ? .62 : 1.05) - b.w + .6) * Math.sqrt(1 - (d / arch) ** 2) : g; };
     for (let i = 0; i < n; i++) { const s = i / n * L, e = (i + 1) / n * L, T0 = top(s), T1 = top(e), b0 = bot(s + 1e-3), b1 = bot(e - 1e-3), k = 2.4;
-      for (const sd of [1, -1]) { const q = [pt(s, hw * sd, b0), pt(e, hw * sd, b1), pt(e, hw * sd, T1), pt(s, hw * sd, T0)], u = [[s / k, b0 / k], [e / k, b1 / k], [e / k, T1 / k], [s / k, T0 / k]]; if (sd < 0) { q.reverse(); u.reverse(); } st.quad(...q.reverse(), stone ? '#cfc8b8' : '#bdbab2', u.reverse()); }
-      st.quad(pt(s, -hw, T0), pt(e, -hw, T1), pt(e, hw, T1), pt(s, hw, T0), stone ? '#b9b2a2' : '#8a8984', stone ? [[0, s / k], [0, e / k], [hw * 2 / k, e / k], [hw * 2 / k, s / k]] : [[s / k, 0], [e / k, 0], [e / k, hw * 2 / k], [s / k, hw * 2 / k]]); st.quad(pt(s, hw, b0), pt(e, hw, b1), pt(e, -hw, b1), pt(s, -hw, b0), '#8d877b', [[s / k, 0], [e / k, 0], [e / k, 1.5], [s / k, 1.5]]); }
+      for (const sd of [1, -1]) { const q = [pt(s, hw * sd, b0), pt(e, hw * sd, b1), pt(e, hw * sd, T1), pt(s, hw * sd, T0)], u = [[s / k, b0 / k], [e / k, b1 / k], [e / k, T1 / k], [s / k, T0 / k]]; if (sd < 0) { q.reverse(); u.reverse(); } st.quad(...q.reverse(), old ? '#cfc8b8' : '#bdbab2', u.reverse()); }
+      st.quad(pt(s, -hw, T0), pt(e, -hw, T1), pt(e, hw, T1), pt(s, hw, T0), old ? '#b9b2a2' : '#8a8984', old ? [[0, s / k], [0, e / k], [hw * 2 / k, e / k], [hw * 2 / k, s / k]] : [[s / k, 0], [e / k, 0], [e / k, hw * 2 / k], [s / k, hw * 2 / k]]); st.quad(pt(s, hw, b0), pt(e, hw, b1), pt(e, -hw, b1), pt(s, -hw, b0), '#8d877b', [[s / k, 0], [e / k, 0], [e / k, 1.5], [s / k, 1.5]]); }
     if (stone) { W.bridge = { b, L, mid, arch, hw, top, bot, pt, an: Math.atan2(ux, uz), ux, uz, nx, nz }; continue; }
+    if (small) { // after the photograph: one thin ring of long voussoirs, a flat top edged with rough slabs, no railing
+      const an = Math.atan2(ux, uz), ry = top(mid) - .62 - b.w + .6; for (const sd of [1, -1]) { for (let i = 0; i < 34; i++) { const f = (i + .5) / 34 * Math.PI, s = mid - Math.cos(f) * (arch + .2), y = b.w - .6 + Math.sin(f) * (ry + .2), q = pt(s, (hw + .03) * sd, y); st.tbox(i % 3 ? '#c9c1ae' : '#b3aa97', .16, .46, .44, q[0], q[1], q[2], an, 1, Math.atan2(Math.cos(f) * (ry + .2), Math.sin(f) * (arch + .2)) * -1 + 0); }
+        for (let s = 1; s < L - 1; s += .62) { const j = hash2(s * 7 | 0, sd + 3), q = pt(s, (hw - .16) * sd, top(s) + .05 + j * .05); st.tbox(j > .5 ? '#a9a18f' : '#8f887a', .36, .14 + j * .1, .58, q[0], q[1], q[2], an + (j - .5) * .12, 1); } }
+      continue; }
     const an = Math.atan2(ux, uz), ps = stone ? 2.2 : 2.5; // the 1748 bridge really does carry a timber rail (its stone parapet went in 1936)
     for (const sd of [1, -1]) { const o = (hw - .12) * sd, drop = s => { const q = pt(s, (hw + .9) * sd, 0); return top(s) - heightAt(q[0], q[2]) > .75; }; let r0 = 0, r1 = L; while (r0 < L / 2 && !drop(r0)) r0 += .5; while (r1 > L / 2 && !drop(r1)) r1 -= .5; /* rail only where there is something to fall off */ for (let s = r0; s <= r1; s += ps) { const p = pt(s, o, top(s)); wd.tbox('#8a6a4a', .11, 1.1, .11, p[0], p[1] + .5, p[2], an, .6); if (s + ps <= r1) { const q = pt(s + ps, o, top(s + ps)), pi = Math.atan2(p[1] - q[1], ps), l = Math.hypot(ps, p[1] - q[1]); for (const h of [.55, 1]) wd.tbox('#9a7a56', .07, .1, l + .06, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + h, (p[2] + q[2]) / 2, an, .6, pi, 0, 1); } }
       for (let i = 0; i < 4; i++) { const s = lerp(r0, r1, i / 4), e = lerp(r0, r1, (i + 1) / 4), p = pt(s, o + .1 * sd, 0), q = pt(e, o + .1 * sd, 0); W.walls.push({ ax: p[0], az: p[2], bx: q[0], bz: q[2], y0: Math.min(top(s), top(e)) - .5, y1: Math.max(top(s), top(e)) + .95 }); } }
