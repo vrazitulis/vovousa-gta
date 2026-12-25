@@ -76,7 +76,7 @@ packs.tick.push(dt => {
   v.restAt -= dt; if (v.restAt < 0) { v.rest = 9; v.restAt = 26 + Math.random() * 16; } if (v.rest > 0) { v.rest -= dt; stop = true; } drive(v, v.path, P, dt, 6.2, stop); if (stop) { v.stuck = 0; v.stuckT = v.rest > 0 || d < 9 ? 0 : (v.stuckT || 0) + dt; } else v.stuckT = 0;
   v.cry -= dt; if (v.cry < 0 && v.hp > 0 && !talking() && !G.room) { v.cry = 6.5 + Math.random() * 4; shout(v, v.k, v.i++); }
   n.x = v.x; n.z = v.z; n.g.visible = d < 130; if (n.g.visible) { seatOn(v, n.g, false); animPerson(n.g, dt, { mode: 'drive', steer: v.steer }); }
-  const can = !G.mission && !P.veh && !P.swim && !G.over && !G.cine && !talking() && !G.room && d < 3.6 && v.speed < .8 && v.hp > 0 && (!G.hint || G.hint === mine); if (!can) { if (mine && G.hint === mine) G.hint = G.btn = null; mine = null; return; } mine = G.hint = 'E — ' + { manavis: 'buy fruit', paliatzis: 'talk to the scrap man', karekles: 'look at the chairs' }[v.k]; G.btn = 'Buy'; if (G.useE()) { G.hint = G.btn = mine = null; v.cry = 9; deal(v.k); }
+  const can = !G.mission && !P.veh && !P.swim && !G.over && !G.cine && !talking() && !G.room && d < 4.6 && v.speed < .8 && v.hp > 0 && (!G.hint || G.hint === mine); if (!can) { if (mine && G.hint === mine) G.hint = G.btn = null; mine = null; return; } mine = G.hint = 'E — ' + { manavis: 'buy fruit', paliatzis: 'talk to the scrap man', karekles: 'look at the chairs' }[v.k]; G.btn = 'Buy'; if (G.useE()) { G.hint = G.btn = mine = null; v.cry = 9; deal(v.k); }
 });
 
 // ---------- doors near a road ----------
