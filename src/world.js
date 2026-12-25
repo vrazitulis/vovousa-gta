@@ -115,6 +115,10 @@ export function collide(p, r, y = p.y) {
   return hitN;
 }
 /** Nearest clear, fairly level spot. */
+/** Can one walk straight from a to b? No walls, water or steep steps on the way. */
+export function walkable(a, b, skip = 1.2) { const L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(L / .3); let py = null; for (let i = Math.ceil(skip / .3); i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n, y = heightAt(x, z), q = { x, z, y }; collide(q, .4, y); if (Math.hypot(q.x - x, q.z - z) > .02 || waterAt(x, z) > y - .1 || py !== null && Math.abs(y - py) > .3) return false; py = y; } return true; }
+/** A free place r metres from c, near the bearing a0, that can be reached from `from` in a straight line; the first free one if there is none. taken: places to keep 3 m away from. */
+export function openSpot(c, r, a0, from = c, taken = []) { let far = null; for (let k = 0; k < 48; k++) { const a = a0 + (k % 24 + 1 >> 1) * (k % 2 ? .26 : -.26), R = k < 24 ? r : r * .7, p = free(c.x + Math.cos(a) * R, c.z + Math.sin(a) * R, .7); if (taken.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 3)) continue; far = far || p; if (walkable(from, p)) return p; } return far; }
 export function free(x, z, r = 1, away = 0) { for (let k = 0; k < 400; k++) { const a = k * 2.4, d = away + Math.sqrt(k) * .8, p = { x: x + Math.cos(a) * d, z: z + Math.sin(a) * d }; const y = heightAt(p.x, p.z), q = { ...p, y }; collide(q, r, y); if (Math.hypot(q.x - p.x, q.z - p.z) < .01 && waterAt(p.x, p.z) < y - .3 && normalAt(p.x, p.z).y > .85) return p; } return { x, z }; }
 
 // ---------- terrain rendering ----------
