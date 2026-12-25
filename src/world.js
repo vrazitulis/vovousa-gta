@@ -16,8 +16,9 @@ export async function loadWorld(prog) {
   for (let j = 0; j < N; j++) { let row = 0; for (let i = 0; i < N; i++) { const k = j * N + i, z = d[k] + d[k + M] * 256; row += z & 1 ? -(z + 1) / 2 : z / 2; q[k] = row + (j ? q[k - N] : 0); H[k] = wj.h0 + q[k] * wj.hq; } }
   // yards that the elevation model turns into slopes: [x0, z0, x1, z1, height, soft edge west, east, north, south]. St George, its east bank, the school yard, St Athanasios, the terrace by its tower, the green behind it
   W.pads = [[54, -110, 79.9, -88, 987.3, 3, 4, 5, 2], [80, -99, 83, -94, 988.5, 1, 4, 3, 1], [29, -91, 51, -86.6, 987.3, 1, 1, 1, 1], [-54, 66, -34, 82, 980.05, 4, 3, 3, 4], [-36, 58, -28, 79, 979.6, 3, .1, 3, 3], [-36, 73.6, -22.4, 82, 979.62, 3, 4, .6, 6], [-443, -889, -417, -861, 1055.75, 9, 9, 9, 9, 1]];
-  W.glade = [[-446, -879], [-441, -889], [-428, -893], [-421, -886], [-417, -872], [-418, -862], [-425, -860], [-437, -867]]; // the lawn round Agia Paraskevi, bare in the satellite picture
+  W.glade = [[-451, -880], [-443, -890], [-428, -893], [-421, -886], [-417, -872], [-418, -862], [-425, -860], [-438, -862], [-451, -868]]; // the lawn round Agia Paraskevi, bare in the satellite picture
   for (const [x0, z0, x1, z1, y, bw, be, bn, bs] of W.pads) for (let j = Math.ceil((z0 - bn - B.z0) / C); B.z0 + j * C <= z1 + bs; j++) for (let i = Math.ceil((x0 - bw - B.x0) / C); B.x0 + i * C <= x1 + be; i++) { const x = B.x0 + i * C, z = B.z0 + j * C, d = Math.max((x0 - x) / bw, (x - x1) / be, (z0 - z) / bn, (z - z1) / bs, 0), k = 1 - d * d * (3 - 2 * d), q = j * N + i; if (d < 1) H[q] += (y - H[q]) * k; }
+  if (W.past) for (const r of wj.roads) if (r.c === 'service' && r.p.some(p => Math.hypot(p[0] - 559.5, p[1] - 2469.4) < 2)) r.c = 'path'; // the drive of the refuge, which nobody had built yet
   for (const r of wj.roads) for (const p of r.p) if (p[0] > 56 && p[0] < 76 && Math.abs(p[1] + 88.5) < 1.2) p[1] = -94.2; // round the plane tree in the yard of St George
   for (const r of wj.roads) { const near = p => Math.hypot(p[0] + 432, p[1] + 879.6) < 4, i = r.p.findIndex(near); if (i > 0) r.p.splice(i, r.p.filter(near).length, [-430.6, -885.4], [-438, -883]); } // the footpath crosses the lawn of Agia Paraskevi, not its walls
   { const b = wj.buildings.find(b => Math.abs(b.p[0][0] - 70.94) < .02 && Math.abs(b.p[0][1] + 26.53) < .02); if (b) { b.p[3] = [77.37, -24.54]; b.p[4] = [69.94, -19.4]; b.r = [[72.13, -24.16, 2.65, 4.5, -2.1788]]; } for (const r of wj.roads) { const i = r.p.findIndex(p => p[0] === 78.2 && p[1] === -21.3); if (i > 0) r.p.splice(i, 1, [72.6, -15.6], [75.2, -19.4], [78.6, -23.6]); } } // the lane squeezes past the grey house, it does not run through it
@@ -155,7 +156,7 @@ function terrainMat() {
       float rk=smoothstep(.36,.5,slope+n1.g*.16-.08+(n2.r-.5)*.06), gr=1.-smoothstep(.6,6.,dw+n1.r*5.-2.5+(n2.r-.5)*2.);
       float td=(1.-smoothstep(-.35,.45,dd+w*1.1)), mid=smoothstep(.55,.2,abs(dd+1.7))*step(dd,-.9)*.8, cb=1.-smoothstep(-.1,.14,dc+w*.35), as=1.-smoothstep(-.04,.05,da+w*.16), edge=1.-smoothstep(.0,.9,da+w*.8);
       #ifdef PAST
-      td=max(td,as); as=0.;
+      td=max(td,as); as=0.; cb*=1.-smoothstep(380.,400.,vW.z);
       #endif
       td*=1.-mid*smoothstep(.35,.6,n1.g+n2.r*.3); float r=1.; as*=r; r*=1.-as; cb*=r; r*=1.-cb; edge*=r*.85; td=max(td*r,edge); r*=1.-td; gr*=r; r-=gr; rk*=r; r-=rk; fw*=r; r-=fw; float g1=r*dry,g0=r-g1;
       wA=vec4(0.);wN=vec3(0.);wR=0.; float big=(.72+.36*n0.g)*(.74+.52*n1.r)*(.86+.28*n2.g); vec3 sT=mix(vec3(1.),S/max(lum,.05)*vec3(.95,1.02,.85),.35);
