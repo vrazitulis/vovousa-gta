@@ -7,7 +7,7 @@ import { MISSIONS, avail } from './missions.js';
 import { radio, STATIONS, setMute, isMuted } from './audio.js';
 import { ui, el } from './ui.js';
 
-const KEY = 'gta-vovousa-v2', OLD = 'gta-vovousa-v1', PREFS = 'gta-vovousa-prefs', TAB = 'vovousa-save:', SLOTS = [1, 2, 3], WEAPONS = ['crook', 'slipper'];
+const KEY = 'gta-vovousa-v2', OLD = 'gta-vovousa-v1', PREFS = 'gta-vovousa-prefs', TAB = 'vovousa-save:', SLOTS = [1, 2, 3], WEAPONS = ['crook', 'slipper', 'shotgun', 'rifle', 'sten'];
 const slotKey = i => KEY + '-' + i, r2 = n => Math.round(n * 100) / 100;
 let rooms = null; import('./rooms.js').then(m => { rooms = m.rooms || m; }, () => { }); // interiors are optional here
 

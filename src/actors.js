@@ -46,6 +46,8 @@ export function animPerson(g, dt, s) {
   else if (m === 'jump') { R('legL', -.7); R('shinL', 1.1); R('legR', .15); R('shinR', .5); R('armL', -1.2, 0, .6); R('armR', -1.0, 0, -.6); R('foreL', -.4); R('foreR', -.4); }
   else { by = gait(u, o, dt, v, m === 'carry' ? 1 : 0); const { run, fast, wk: w, s2, c2 } = u, sk = o.skirt ? .7 : 1, br = Math.sin(t * 1.7) * .03; bx += (.02 + run * .09 + fast * .10) * w; bz = u.roll * .8; const ty = u.yaw * lerp(1.7, 2.1, run);
     if (s.punch > 0) { const p = Math.sin(clamp(s.punch, 0, 1) * Math.PI); (J.armR.rotation.set(-1.55 * p - .4, 0, .2 * p), J.foreR.rotation.set(-1.4 * (1 - p), 0, 0)); R('armL', -.9, 0, -.1); R('foreL', -1.7); J.torso.rotation.y = .6 * p; }
+    else if (s.gun === 2) { const q = clamp(s.pitch || 0, -.7, .8); R('armR', -1.52 + q, 0, .06); R('foreR', -.05); R('armL', -1.28 + q, 0, -.55); R('foreL', -.42); hx = q * .4; }
+    else if (s.gun) { R('armR', -.28, 0, .12); R('foreR', -.62); R('armL', -.55, 0, -.42); R('foreL', -1.0); }
     else if (m === 'carry') { R('armL', -.95, 0, -.12); R('armR', -.95, 0, .12); R('foreL', -.75); R('foreR', -.75); }
     else if (m === 'talk') { R('armL', -.3 - Math.max(0, Math.sin(t * 2.3)) * .7, 0, .15); R('foreL', -.9 - Math.sin(t * 3.1) * .5, .3); R('armR', -.25 - Math.max(0, Math.sin(t * 1.9 + 2)) * .8, 0, -.15); R('foreR', -.8 - Math.sin(t * 2.7 + 1) * .5, -.3); hx = Math.sin(t * 3) * .07; }
     else if (m === 'angry') { R('armL', -2.7 + Math.sin(t * 13) * .25, 0, .3); R('foreL', -.7); R('armR', -2.7 + Math.cos(t * 13) * .25, 0, -.3); R('foreR', -.7); }
