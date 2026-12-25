@@ -1,3 +1,4 @@
 // Mission packs. Each one adds to MISSIONS, CAST, TALK and LETTERS, and pushes a populate callback to packs.pop.
 import './missions_a.js';
 import './missions_b.js';
+import './missions_c.js';
