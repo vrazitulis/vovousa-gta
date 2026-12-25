@@ -5,6 +5,7 @@ import { W, heightAt, groundAt, inPoly, addPoly, addCircle } from './world.js';
 import { LOOKS, signAt, M } from './village.js';
 import { chair, table, bench, lamppost, wall } from './props.js';
 import { plant, scatter } from './flora.js';
+import { school, longBalcony, slatePorch } from './drone.js';
 
 W.bells = [];
 const STONE = '#f1ece0', QUOIN = '#efe8da';
@@ -234,22 +235,6 @@ function chapel(b, k) {
     signAt(scene, ['ΑΓΙΑ ΠΑΡΑΣΚΕΥΗ', '1,056 m'], -338.6, heightAt(-338.6, -745.5) + 1.75, -745.5, 2.4, 1.3, .42, '#6b3f22', '#f3e6c8'); W.bk(-338.6, -745.5, 'wood').tbox('#7a5a3e', .1, 2.1, .1, -338.6, heightAt(-338.6, -745.5) + 1, -745.56, 0, .5); });
 }
 
-// ---------- the school on the hill ----------
-function school(b, k) {
-  const F = faces(b.p, k, b.cx, b.cz), E = b.y + 4.3, q = b.r[0], col = '#c8463c'; clad(F, 'stone', STONE, b.lo - 1.8, b.y, E); for (const r of b.r) k.roof(b.cx, b.cz, 'paint', 'stone', r, E, .9, .5, false, col, STONE);
-  const f = F.filter(f => f.nz > .3).sort((a, c) => c.l - a.l)[0]; for (const g of F) { if (g === f) continue; const m = Math.floor(g.l / 3); for (let i = 0; i < m; i++) g.win((i + .5) * g.l / m, b.y + 1.2, 1.1, 1.8, { shut: 0, pane: '#5a3524' }); }
-  const c = f.l / 2; f.door(c, b.y, 1.9, 2.9, { c: '#8a4a2a', dbl: 1 }); const p = f.at(c, 1, 0); b.door = { x: p[0], z: p[2], nx: f.nx, nz: f.nz, y: b.y }; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) f.win(c + s * (3.4 + i * 2.15), b.y + 1.15, 1.15, 1.9, { shut: 0, pane: '#5a3524' });
-  { const w = 3.2, y = E - .05, h = 1.75, o = .95, m = k.bk(b.cx, b.cz, 'paint'), T = f.at(c, o, y + h), A = f.at(c - w, o, y), B = f.at(c + w, o, y), K = f.at(c, -3.4, y + h); f.b('slate').tri(f.at(c - w + .3, o - .2, y + .1), f.at(c + w - .3, o - .2, y + .1), f.at(c, o - .2, y + h - .1), '#b9b6ae', [[0, 0], [1.6, 0], [.8, .5]]); const n = v => [v[0], v[1] + .12, v[2]]; m.tri(n(A), n(T), n(K), col, [[0, 0], [1.4, 0], [1.4, 1.4]]); m.tri(n(T), n(B), n(K), col, [[0, 0], [1.4, 0], [0, 1.4]]); }
-  schoolYard(b, k, f);
-}
-
-/** Annex, wall and lamps in front of the school, slide and swing. */
-function schoolYard(b, k, f) {
-  const at = (s, o) => { const p = f.at(s, o, 0); return [p[0], p[2]]; }, C = STONE, Y = b.y; { const q = b.r[0], [x, z] = at(f.l - 3.2, -q[3] * 2 - 1.9), r = [x, z, 4.2, 1.9, q[4]], P = rectPoly(r); addPoly(P, Y + 4); clad(faces(P, k, b.cx, b.cz), 'stone', C, b.lo - 1.8, Y, Y + 2.7); k.roof(b.cx, b.cz, 'paint', 'stone', r, Y + 2.7, .5, .42, false, '#c8463c', C); }
-  wall([at(-1, 6.2), at(f.l * .5, 6.2), at(f.l - 3, 6.2)], .55, .45); for (const s of [f.l * .32, f.l * .68]) lamppost(...at(s, 3.4));
-  { const [x, z] = at(f.l - 2.4, 3.6), y = groundAt(x, z), g = W.bk(x, z, 'flat'); for (const u of [-1.5, 1.5]) for (const v of [-.6, .6]) g.cyl('#2f6fb5', .04, .04, 2.35, x + u, y + 1.08, z + v, v * .5, 0, 0); g.cyl('#d23a2e', .045, .045, 3.1, x, y + 2.17, z, 0, 0, Math.PI / 2); for (const u of [-.65, .65]) { for (const o of [-.2, .2]) g.box('#55595c', .015, 1.6, .015, x + u + o, y + 1.35, z); g.box('#e0b030', .5, .04, .22, x + u, y + .54, z); } addCircle(x - 1.5, z, .3); addCircle(x + 1.5, z, .3); }
-  { const [x, z] = at(f.l * .5 + 2, 4.4), y = groundAt(x, z), g = W.bk(x, z, 'flat'); g.box('#e0b030', .7, .07, 2.7, x, y + .85, z, .62, 0, 0); for (const u of [-.36, .36]) g.box('#d23a2e', .05, .2, 2.7, x + u, y + .94, z, .62, 0, 0); g.box('#2f6fb5', .8, .06, .7, x, y + 1.62, z - 1.4); for (const u of [-.36, .36]) for (const v of [-1.72, -1.08]) g.cyl('#2f6fb5', .035, .035, 2.6, x + u, y + 1.25, z + v); for (let i = 0; i < 5; i++) g.box('#8a9094', .66, .04, .05, x, y + .3 + i * .3, z - 1.78); addCircle(x, z - .5, .8); }
-}
 /** Museum of Hydrokinesis: a water-powered sawmill of upright boards on a stone foot. Built from two photographs of the inside and the roof seen from above; the outside of the walls and the wheel are an estimate. */
 function sawmill(b, k) {
   const q = [33.05, 348.2, 14.9, 2.9, -1.36], Y = 979.95, E = Y + 2.75, C = ['#b39b80', '#a68e74', '#bda68b', '#9b846b']; own(b, q, Y, 976.4, E); const F = faces(b.p, k, b.cx, b.cz), c = Math.cos(q[4]), s = Math.sin(q[4]), A = (u, v) => [q[0] + u * c - v * s, q[1] + u * s + v * c]; k.roof(b.cx, b.cz, 'metal', 'wood', q, E, .55, .42, true, '#d2d3cf', '#b08a5c');
@@ -292,20 +277,20 @@ function plateiaHouse(b, k) {
 }
 
 // ---------- houses matched one by one to the photographs ----------
-const RED = '#d3402f', SILVER = '#dfe2e6', CREAM = '#f3e2b4', WHITE = '#fbf8f0', BR = '#a86440', wood = { shut: 0, frame: 'wood', fc: '#d8733a', pane: '#d8733a' }, brown = { shut: 0, frame: 'wood', fc: '#8a5a3c', pane: '#8a5a3c' }, closed = { shut: 1, open: 0, sh: '#8a5232', frame: 'plaster', fc: '#efe9dc' };
+const RED = '#d3402f', SILVER = '#dfe2e6', CREAM = '#f3e2b4', WHITE = '#fbf8f0', BR = '#a86440', wood = { shut: 0, frame: 'wood', fc: '#ffb47a', pane: '#ffb47a' }, brown = { shut: 0, frame: 'wood', fc: '#8a5a3c', pane: '#8a5a3c' }, closed = { shut: 1, open: 0, sh: '#8a5232', frame: 'plaster', fc: '#efe9dc' };
 LOOKS.push(
   { at: [-43, 72], r: 7, k: 'church', n: 'Άγιος Αθανάσιος', own: 1, build: westChurch }, { at: [-434, -877], r: 7, k: 'chapel', n: 'Αγία Παρασκευή', own: 1, build: chapel }, { at: [67, -103], r: 7, k: 'church', n: 'Άγιος Γεώργιος', own: 1, build: stGeorge }, { at: [38.5, -97], r: 7, k: 'house', n: 'Σχολείο', h: 4.3, build: school }, // the map has the church's name on the school next door
   { at: [35, 32], r: 6, own: 1, build: riverHouse }, { at: [62, 0], r: 5, build: plateiaHouse }, { at: [33, 350], r: 8, own: 1, build: sawmill },
   // west bank
-  { at: [-18, 27], wall: 2, lv: 2, col: '#f1ebdc', roof: 'paint', rc: RED, gable: false, sh: BR, balcony: 0, win: closed }, { at: [-25, 37], r: 6, wall: 1, lv: 2, col: CREAM, roof: 'paint', rc: '#c9574b', gable: false, sh: BR, balcony: 6.5, roofed: 1, bd: 1.9, iron: 0, win: { ...closed, open: 1 }, front: [24, -29], ov: 1.2 },
+  { at: [-18, 27], wall: 2, lv: 2, col: '#f1ebdc', roof: 'paint', rc: RED, gable: false, sh: BR, balcony: 0, win: closed }, { at: [-25, 37], r: 6, wall: 1, lv: 2, col: CREAM, roof: 'paint', rc: '#c9574b', gable: false, sh: BR, balcony: 6.5, roofed: 1, bd: 1.9, iron: 1, win: { ...closed, open: 1 }, front: [24, -29], ov: 1.2 },
   { at: [-41, -3], wall: 2, lv: 2, col: '#ecd9ae', roof: 'paint', rc: '#c2483f', gable: false, sh: BR, ov: 1 }, { at: [-39, 19], r: 6, wall: 1, lv: 2, col: WHITE, roof: 'paint', rc: '#c23c34', gable: false, ov: 1 }, { at: [-53, 15], wall: 1, lv: 2, col: '#caa27a', roof: 'paint', rc: RED, sh: BR, ov: 1 },
   { at: [-12, 108], wall: 0, lv: 2, col: STONE, roof: 'paint', rc: '#cf6a5e', gable: false, balcony: 5, roofed: 1, gab: 4.4, iron: 0, sh: BR, win: brown }, { at: [-29, 104], wall: 2, lv: 1, col: '#d9d4c6', roof: 'metal', rc: '#ffffff', gable: true, sh: '#7d8c8a' },
   { at: [2, -91], r: 6, wall: 2, lv: 2, col: WHITE, roof: 'paint', rc: RED, gable: false, balcony: 5, iron: 0, roofed: 1, sh: '#c9a25a', front: [10, -40] }, { at: [-7, -69], r: 6, wall: 1, lv: 2, col: '#f4ead0', roof: 'paint', rc: RED, gable: false, ov: 1.1, win: { ...brown, arch: 1 }, balcony: 0 },
   // between the bridge and the school
-  { at: [39, -24], r: 6, wall: 0, lv: 2, col: '#e4e4de', roof: 'slate', rc: '#e2e6c4', gable: false, balcony: 0, win: wood, door: '#d8733a', fh: 3.1, ov: .7 }, { at: [50, -35], wall: 2, lv: 2, col: WHITE, roof: 'metal', rc: SILVER, gable: false, sh: BR }, { at: [58, -27], wall: 2, lv: 2, col: '#e2cf9f', roof: 'paint', rc: '#cb3f33', gable: false, sh: '#6b4630', balcony: 3.4, iron: 0, front: [30, 10] },
-  { at: [52, -13], wall: 2, lv: 1, mat: 'wood', col: '#a39a8c', roof: 'metal', rc: '#f2f4f4', gable: true, ov: .4, win: { shut: 0, frame: 'wood', fc: '#7a6450' } }, { at: [31, -43], r: 6, wall: 1, lv: 2, col: WHITE, roof: 'paint', rc: '#d23c30', gable: false, balcony: 6, iron: 1, sh: BR, ov: 1, front: [10, 10] }, { at: [14, -40], wall: 1, lv: 2, col: WHITE, roof: 'metal', rc: '#ffffff', gable: true, sh: BR, balcony: 0 },
-  { at: [24, -22], wall: 2, lv: 1, col: WHITE, roof: 'metal', rc: '#ffffff', gable: true }, { at: [10, -24], wall: 0, lv: 1, roof: 'paint', rc: RED, gable: false, win: brown }, { at: [64, -45], wall: 0, lv: 1, roof: 'paint', rc: '#c9463b', gable: false }, { at: [54, -52], wall: 0, lv: 2, col: STONE, roof: 'metal', rc: '#e2d2c8', gable: false, sh: BR, win: brown },
-  { at: [39, -70], wall: 0, lv: 2, col: STONE, roof: 'metal', rc: '#eef0f2', gable: false, balcony: 5, roofed: 1, iron: 0, bd: 1.6, sh: BR, ov: 1, win: brown }, { at: [46, -69], r: 4, wall: 0, lv: 1, roof: 'paint', rc: '#b0483a', gable: false }, { at: [17, -73], r: 4, wall: 1, lv: 3, col: '#e6cf9f', roof: 'paint', rc: '#c9463b', gable: false, balcony: 6, roofed: 1, iron: 0, sh: BR, ov: 1 },
+  { at: [39, -24], r: 6, wall: 0, lv: 2, col: '#fffdf6', roof: 'slate', rc: '#e2e6c4', gable: false, balcony: 0, win: wood, door: '#e0924e', fh: 3.1, ov: .7, extra: slatePorch }, { at: [50, -35], wall: 2, lv: 2, col: WHITE, roof: 'metal', rc: SILVER, gable: false, sh: BR }, { at: [58, -27], wall: 2, lv: 2, col: '#e2cf9f', roof: 'paint', rc: '#cb3f33', gable: false, sh: '#6b4630', balcony: 3.4, iron: 0, front: [30, 10] },
+  { at: [52, -13], wall: 2, lv: 1, mat: 'wood', col: '#a39a8c', roof: 'metal', rc: '#f2f4f4', gable: true, ov: .4, win: { shut: 0, frame: 'wood', fc: '#7a6450' } }, { at: [31, -43], r: 6, build: longBalcony }, { at: [14, -40], wall: 1, lv: 2, col: WHITE, roof: 'metal', rc: '#ffffff', gable: true, sh: BR, balcony: 0 },
+  { at: [24, -22], wall: 2, lv: 1, col: WHITE, roof: 'metal', rc: '#ffffff', gable: true }, { at: [10, -24], wall: 0, lv: 1, roof: 'paint', rc: RED, gable: false, win: brown }, { at: [64, -45], wall: 0, lv: 1, roof: 'paint', rc: '#c9463b', gable: false }, { at: [54, -52], wall: 0, lv: 2, col: STONE, roof: 'metal', rc: '#d99a86', gable: false, sh: BR, balcony: 4.6, bd: 1.2, iron: 0, front: [30, -20], win: { shut: 0, frame: 'plaster', fc: '#e9e2d0', pane: '#b9a48c' } },
+  { at: [39, -70], wall: 0, lv: 2, col: STONE, roof: 'metal', rc: '#dfe3e8', gable: false, balcony: 0, sh: BR, ov: .8, win: brown }, { at: [46, -69], r: 4, wall: 0, lv: 1, roof: 'paint', rc: '#b0483a', gable: false }, { at: [17, -73], r: 4, wall: 1, lv: 3, col: '#e6cf9f', roof: 'paint', rc: '#c9463b', gable: false, balcony: 6, roofed: 1, iron: 0, sh: BR, ov: 1 },
   { at: [10, -78], r: 3, wall: 2, lv: 1, col: WHITE, roof: 'paint', rc: '#c9504a', gable: false }, { at: [13, -105], mat: 'wood', wall: 2, col: '#9b978f', lv: 2, fh: 3.1, roof: 'paint', rc: '#b0483a', gable: true, ov: .4, balcony: 0, win: { shut: 0, frame: 'wood', fc: '#8a857c' } }, { at: [37, -56], wall: 2, lv: 2, col: CREAM, roof: 'paint', rc: RED, gable: false, ov: 1 },
   // above the square
   { at: [53, 33], r: 5, mat: 'wood', wall: 2, lv: 1, col: '#8f8578', roof: 'metal', rc: '#eef0f2', gable: true, ov: .4, balcony: 0, win: { shut: 0, frame: 'wood', fc: '#5d5048' } }, { at: [61, 48], r: 5, wall: 2, lv: 2, fh: 2.5, col: WHITE, roof: 'paint', rc: RED, gable: false, ov: 1, sh: BR, balcony: 0 }, { at: [52, 49], r: 3, wall: 2, lv: 1, col: WHITE, roof: 'paint', rc: RED, gable: false, ov: 1 },
