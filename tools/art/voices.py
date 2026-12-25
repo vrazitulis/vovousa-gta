@@ -127,7 +127,7 @@ if __name__ == '__main__':
     idx, pack, n = {}, b'', 0; sizes = []
     def flush():
         global pack, n
-        if pack: open(os.path.join(root, '%d.bin' % n), 'wb').write(pack); sizes.append(len(pack)); n += 1; pack = b''
+        if pack: open(os.path.join(root, '%d.mp3' % n), 'wb').write(pack); sizes.append(len(pack)); n += 1; pack = b''
     for key, (w, c, f) in L:
         b = open(os.path.join(CACHE, fnv(key) + '.mp3'), 'rb').read()
         if len(pack) + len(b) > 300000: flush()
