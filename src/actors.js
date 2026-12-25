@@ -4,7 +4,7 @@ import { W, B, heightAt, groundAt, waterAt, surfAt, normalAt, collide, flowAt } 
 import { collideTrees } from './village.js';
 export { person, LOOK } from './people.js';
 import { animal, animBeast } from './animals.js';
-import { carBody, carFar, wheelG, CARM, GLASSM } from './cars.js';
+import { carBody, carFar, wheelG, CARM, GLASSM, SEATS } from './cars.js';
 export { animal, animBeast };
 
 // ---------- people ----------
@@ -39,7 +39,7 @@ export function animPerson(g, dt, s) {
   u.gw = moving && v > .3 ? damp(u.gw || 0, 1, 7, dt) : damp(u.gw || 0, 0, 9, dt); const k = lerp(Math.min(1, dt * 14), 1, moving ? u.gw * .9 : 0);
   u.t = (u.t || u.ph) + dt; const t = u.t; let by = 0, bx = o.hunch || 0, bz = 0; let hx = 0, hy = 0;
   if (m === 'down') { u.fall = damp(u.fall || 0, 1, 9, dt); } else u.fall = damp(u.fall || 0, 0, 5, dt);
-  if (m === 'sit' || m === 'drive' || m === 'ride') { by = m === 'ride' ? .92 - u.hip : .50 - u.hip; const sp = m === 'ride' ? .5 : .1; R('legL', -1.45, 0, sp); R('legR', -1.45, 0, -sp); const sh = m === 'ride' ? .9 : m === 'drive' ? .25 : 1.4; R('shinL', sh); R('shinR', sh); if (m === 'sit') { const q = Math.sin(t * .7) > .55; R('armL', -.7, 0, .1); R('foreL', -.9); R('armR', q ? -1.1 : -.7, 0, -.1); R('foreR', q ? -1.9 : -.9); } else { R('armL', -1.1 + (s.steer || 0) * .25, 0, -.12); R('armR', -1.1 - (s.steer || 0) * .25, 0, .12); R('foreL', -.35); R('foreR', -.35); } }
+  if (m === 'sit' || m === 'drive' || m === 'ride') { by = m === 'ride' ? .92 - u.hip : .50 - u.hip; const sp = m === 'ride' ? .5 : .1, th = m === 'drive' ? -1.5 : -1.45; R('legL', th, 0, sp); R('legR', th, 0, -sp); const sh = m === 'ride' ? .9 : m === 'drive' ? .35 : 1.4; R('shinL', sh); R('shinR', sh); if (m === 'sit') { const q = Math.sin(t * .7) > .55; R('armL', -.7, 0, .1); R('foreL', -.9); R('armR', q ? -1.1 : -.7, 0, -.1); R('foreR', q ? -1.9 : -.9); } else { R('armL', -1.1 + (s.steer || 0) * .25, 0, -.12); R('armR', -1.1 - (s.steer || 0) * .25, 0, .12); R('foreL', -.35); R('foreR', -.35); } }
   else if (m === 'swim') { by = -.95; const a = t * 5; bx = 1.25; R('armL', -2.6 + Math.sin(a) * .8, 0, .5); R('armR', -2.6 - Math.sin(a) * .8, 0, -.5); R('legL', Math.sin(a * 1.6) * .4); R('legR', -Math.sin(a * 1.6) * .4); R('shinL', .3); R('shinR', .3); R('foreL', -.2); R('foreR', -.2); hx = -.9; }
   else if (m === 'dance') { const a = (s.beat || t * 2) * Math.PI, c = Math.sin(a); by = Math.abs(c) * .07; R('legL', c > 0 ? -.75 * c : .1, 0, .06); R('shinL', c > 0 ? 1.1 * c : 0); R('legR', c < 0 ? .75 * c : .1, 0, -.06); R('shinR', c < 0 ? -1.1 * c : 0); R('armL', -.2, 0, 1.5 + Math.sin(a * .5) * .12); R('armR', -.2, 0, -1.5 - Math.sin(a * .5) * .12); R('foreL', -.9, 0, .5); R('foreR', -.9, 0, -.5); bz = Math.sin(a * .5) * .07; }
   else if (m === 'play') { R('armL', -.95, 0, -.35); R('armR', -.95, 0, .3); R('foreL', -1.15 + Math.sin(t * 9) * .04, 0, -.25); R('foreR', -1.05 + Math.sin(t * 11) * .04, 0, .2); bz = Math.sin(t * 1.6) * .08; bx = Math.sin(t * .8) * .1; R('legL', 0); R('legR', 0); R('shinL', 0); R('shinR', 0); }
@@ -71,6 +71,7 @@ export const VT = {
   bus: { name: 'KTEL Vovousa', gr: 'Το λεωφορείο της γραμμής', max: 21, acc: 5.6, steer: .7, grip: 6.5, wb: 3.7, r: 1.12, len: 2.05, seat: [.5, .36, 2.1], hp: 400, wheel: .41, tw: .86, zf: 1.95, zr: -1.75, eng: 40 },
   donkey: { name: 'Marika the Donkey', gr: 'Η Μαρίκα', max: 9, acc: 5, steer: 1.4, grip: 12, wb: 1, r: .5, len: .5, seat: [0, .2, -.05], hp: 999, beast: 1, off: 1, bike: 1 },
 };
+for (const k in SEATS) if (VT[k]) VT[k].seat = SEATS[k];
 export class Vehicle {
   constructor(scene, type, x, z, yaw = 0, color = '#a33') {
     Object.assign(this, { type, T: VT[type], x, z, yaw, vx: 0, vz: 0, vy: 0, y: groundAt(x, z), hp: VT[type].hp, steer: 0, driver: null, pass: null, inp: { t: 0, s: 0, b: 0 }, pitch: 0, roll: 0, air: 0, bump: 0, vis: true });
