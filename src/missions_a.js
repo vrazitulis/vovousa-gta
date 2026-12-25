@@ -25,7 +25,7 @@ const more = (id, ...l) => { for (const t of l) if (!TALK[id].includes(t)) TALK[
 
 // ---------- places ----------
 const CHURCH = [68, -104], SCHOOL = [37, -97], WEST = [-43, 72]; // St George, the school, St Athanasios
-const kindOf = k => houses.find(h => rooms.kind(h) === k), kaf = () => kindOf('kafeneio') || rooms.find(48, -8), stGeorge = () => rooms.find(...CHURCH), west = () => rooms.find(...WEST), school = () => rooms.find(...SCHOOL);
+const kindOf = k => houses.find(h => rooms.kind(h) === k), kaf = () => kindOf('kafeneio'), stGeorge = () => rooms.find(...CHURCH), west = () => rooms.find(...WEST), school = () => rooms.find(...SCHOOL);
 /** The ordinary house whose door is nearest to a point; one with no room to swing a cat has to be much nearer. */
 const home = (x, z, not = []) => { const L = houses.filter(h => h.door && !not.includes(h) && rooms.kind(h) === 'house').map(h => [h, Math.hypot(h.door.x - x, h.door.z - z)]).sort((a, b) => a[1] - b[1]).slice(0, 5); let b = null, d = 1e9; for (const [h, e] of L) { if (b && e > d) break; const q = e + (axis(h).open < 45 ? 14 : 0); if (q < d) { d = q; b = h; } } return b; }, gate = b => rooms.door(b);
 const homes = L => L.reduce((a, [x, z]) => (a.push(home(x, z, a)), a), []);

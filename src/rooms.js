@@ -20,8 +20,8 @@ const HOTEL = b => b.look && b.look.open;
 const nearest = (x, z) => houses.filter(h => h.door && h.k === 'house').sort((a, b) => Math.hypot(a.door.x - x, a.door.z - z) - Math.hypot(b.door.x - x, b.door.z - z))[0];
 let special = null, painted = false, idle = 0;
 /** The map calls most things a house, so a few places are known by where they stand. */
-const PLACES = [[37, -97, 'school'], [-43, 72, 'church']];
-function kinds() { if (special) return special; special = new Map(); const set = (b, k) => b && special.set(b, k), near = (x, z) => houses.filter(h => h.k === 'house' && Math.hypot(h.cx - x, h.cz - z) < 9).sort((a, b) => Math.hypot(a.cx - x, a.cz - z) - Math.hypot(b.cx - x, b.cz - z))[0]; set(nearest(48, -8), 'kafeneio'); set(nearest(-120, 40), 'clinic'); for (const [x, z, k] of PLACES) set(near(x, z), k); for (const h of houses) if (HOTEL(h)) set(h, 'hotel'); return special; }
+const PLACES = [[37, -97, 'school'], [-43, 72, 'church'], [35, 32, 'kafeneio']]; // the kafeneio is La Pounti: the slate house between the square and the river
+function kinds() { if (special) return special; special = new Map(); const set = (b, k) => b && special.set(b, k), near = (x, z) => houses.filter(h => h.k === 'house' && Math.hypot(h.cx - x, h.cz - z) < 9).sort((a, b) => Math.hypot(a.cx - x, a.cz - z) - Math.hypot(b.cx - x, b.cz - z))[0];  set(nearest(-120, 40), 'clinic'); for (const [x, z, k] of PLACES) set(near(x, z), k); for (const h of houses) if (HOTEL(h)) set(h, 'hotel'); return special; }
 /** Somebody lives there (home), they are out (away), or nobody has for thirty years (ruin). */
 export const life = b => { const k = kind(b); if (k !== 'house') return k === 'shed' ? 'away' : 'home'; const q = rng((b.s ^ 0x2f6b) >>> 0)(); return q < .5 ? 'home' : q < .88 ? 'away' : 'ruin'; };
 export const kind = b => (b.k !== 'house' && b.k !== 'shed' && b.k) || (b.look && b.look.build && b.look.build.name === 'school' && 'school') || kinds().get(b) || b.k;
