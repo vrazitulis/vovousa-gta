@@ -1,7 +1,7 @@
 // HUD, radar, big map, dialogue, menus.
 import { clamp, TAU } from './util.js';
 import { W, B } from './world.js';
-import { S } from './audio.js';
+import { S } from './audio.js'; import { line, shoutOut, stopLine } from './speech.js';
 const $ = i => document.getElementById(i); export const el = $;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const fmt = s => esc(s).replace(/\*([^*]+)\*/g, '<b>$1</b>').replace(/_([^_]+)_/g, '<i>$1</i>');
@@ -9,6 +9,7 @@ let bigT, helpT, zoneT, vehT;
 /** Which input is in use; set by touch.js. tk picks the wording that matches it. */
 export const dev = { touch: false }; export const tk = (keys, touch) => dev.touch ? touch : keys;
 export const ui = {
+  who: () => null, // name on the dialogue box -> id in the cast; set by missions.js
   money(v) { $('money').textContent = '€' + Math.round(v).toLocaleString('en-US'); }, clock(t) { const h = t | 0, m = ((t - h) * 60) | 0; $('clock').textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); },
   stars(n, flash) { const e = $('stars'); if (e.dataset.n !== String(n)) { e.dataset.n = n; e.innerHTML = [0, 1, 2, 3, 4].map(i => `<span class="${i < n ? 'on' : ''}">★</span>`).join(''); $('heat').classList.toggle('show', n > 0); } e.classList.toggle('flash', !!flash); },
   hp(v) { $('hp').style.width = clamp(v, 0, 100) + '%'; }, vhp(v) { $('vhpw').hidden = v === null; if (v !== null) $('vhp').style.width = clamp(v, 0, 1) * 100 + '%'; },
@@ -22,11 +23,11 @@ export const ui = {
 // ---------- dialogue ----------
 let dl = null;
 export const talking = () => !!dl;
-export function talk(name, gr, text, opts, voice = 180) { return new Promise((res, rej) => { const e = $('dlg'); $('dname').textContent = name; $('dgr').textContent = gr || ''; const T = $('dtext'), O = $('dopts'); O.innerHTML = ''; const html = fmt(text); T.innerHTML = html; e.hidden = false; document.body.classList.add('talk'); S.talk(voice, text.length); $('dnext').hidden = !!opts; const done = v => { if (!dl) return; dl = null; e.hidden = true; document.body.classList.remove('talk'); S.ui(); res(v); }; dl = { t: performance.now(), done, rej, n: opts ? opts.length : 0 }; if (opts) opts.forEach((o, i) => { const b = document.createElement('button'); b.innerHTML = `<kbd class="kbd">${i + 1}</kbd> ${fmt(o)}`; b.onclick = ev => { ev.stopPropagation(); done(i); }; O.append(b); }); }); }
+export function talk(name, gr, text, opts, voice = 180, who) { return new Promise((res, rej) => { const e = $('dlg'); $('dname').textContent = name; $('dgr').textContent = gr || ''; const T = $('dtext'), O = $('dopts'); O.innerHTML = ''; const html = fmt(text); T.innerHTML = html; e.hidden = false; document.body.classList.add('talk'); if (!line(who || ui.who(name), voice, text)) S.talk(voice, text.length); $('dnext').hidden = !!opts; const done = v => { if (!dl) return; dl = null; stopLine(); e.hidden = true; document.body.classList.remove('talk'); S.ui(); res(v); }; dl = { t: performance.now(), done, rej, n: opts ? opts.length : 0 }; if (opts) opts.forEach((o, i) => { const b = document.createElement('button'); b.innerHTML = `<kbd class="kbd">${i + 1}</kbd> ${fmt(o)}`; b.onclick = ev => { ev.stopPropagation(); done(i); }; O.append(b); }); }); }
 export function talkKey(code) { if (!dl) return false; if (performance.now() - dl.t < (ui.fast ? 0 : 220)) return true; if (dl.n) { const i = +code.replace(/Digit|Numpad/, '') - 1; if (i >= 0 && i < dl.n) dl.done(i); } else if (['KeyE', 'Space', 'Enter', 'Click'].includes(code)) dl.done(0); return true; }
-export function killTalk() { if (dl) { const r = dl.rej; dl = null; $('dlg').hidden = true; document.body.classList.remove('talk'); r(new Error('abort')); } }
+export function killTalk() { stopLine(); if (dl) { const r = dl.rej; dl = null; $('dlg').hidden = true; document.body.classList.remove('talk'); r(new Error('abort')); } }
 // ---------- speech bubbles ----------
-const bubs = []; export function bark(a, text, s = 3.2, h = 2.05) { let b = bubs.find(q => q.a === a) || bubs.find(q => q.t <= 0); if (!b) { if (bubs.length > 7) return; const d = document.createElement('div'); d.className = 'bub'; $('bubs').append(d); bubs.push(b = { d }); } b.a = a; b.t = s; b.h = h; b.d.innerHTML = fmt(text); }
+const bubs = []; export function bark(a, text, s = 3.2, h = 2.05) { let b = bubs.find(q => q.a === a) || bubs.find(q => q.t <= 0); if (!b) { if (bubs.length > 7) return; const d = document.createElement('div'); d.className = 'bub'; $('bubs').append(d); bubs.push(b = { d }); } b.a = a; b.t = s; b.h = h; b.d.innerHTML = fmt(text); shoutOut(a, text); }
 export function updBarks(dt, proj, px, pz) { for (const b of bubs) { b.t -= dt; const v = b.t > 0 && Math.hypot(b.a.x - px, b.a.z - pz) < 45 ? proj(b.a.x, b.a.y + b.h, b.a.z) : null; b.d.style.display = v ? '' : 'none'; if (v) b.d.style.transform = `translate(-50%,-100%) translate(${v[0]}px,${v[1]}px)`; } }
 // ---------- maps ----------
 let P2; const COL = { secondary: ['#e8e2d2', 7], unclassified: ['#d8d2c2', 5], residential: ['#b9b3a5', 4], service: ['#a39d90', 3.4], track: ['#9a8a6c', 3], path: ['#86795f', 1.6] };

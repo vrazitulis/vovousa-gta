@@ -24,7 +24,9 @@ export async function loadWorld(prog) {
   { const b = wj.bridges.find(b => b.k === 'foot'), L = Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]), ux = (b.b[0] - b.a[0]) / L, uz = (b.b[1] - b.a[1]) / L; // La Puntica: the Asproréma has cut a proper bed under the arch
     for (let j = -14; j <= 14; j++) for (let i = -14; i <= 14; i++) { const q = Math.round((b.a[1] + uz * 17 - B.z0) / C + j) * N + Math.round((b.a[0] + ux * 17 - B.x0) / C + i), x = B.x0 + q % N * C - b.a[0], z = B.z0 + (q / N | 0) * C - b.a[1], s = x * ux + z * uz, t = Math.abs(x * uz - z * ux), k = clamp((6.2 - Math.abs(s - 17)) / 2.4, 0, 1) * clamp((24 - t) / 10, 0, 1); H[q] -= Math.max(0, H[q] - 978.7) * k; }
     b.b = [b.a[0] + ux * 38.5, b.a[1] + uz * 38.5]; b.yb = heightAt(...b.b) + .05; }
-  W.H = H; stampWater(); levelRoads(); stampRoads(); buildGraph();
+  W.H = H; stampWater(); { // the pebble bank that runs under the arch of the 1748 bridge, as the drone film shows it
+    const L = [[5.2, 12.4, 1.2], [4.2, 6.9, 1.4], [-1.3, -1.2, 1.9], [-7.4, -6.3, 2.8], [-13.4, -12.3, 3.2], [-19.5, -18.4, 3], [-24, -23, 1.6]]; for (let j = Math.floor((-30 - B.z0) / C); B.z0 + j * C < 18; j++) for (let i = Math.floor((-32 - B.x0) / C); B.x0 + i * C < 12; i++) { const x = B.x0 + i * C, z = B.z0 + j * C, y = waterAt(x, z); if (y < 0) continue; let k = 0; for (let n = 0; n < L.length - 1; n++) { const [ax, az, aw] = L[n], [bx, bz, bw] = L[n + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); k = Math.max(k, clamp((aw + (bw - aw) * t + 1.6 - Math.hypot(x - ax - dx * t, z - az - dz * t)) / 1.6, 0, 1)); } const q = j * N + i; if (k > 0) H[q] = Math.max(H[q], H[q] + (y + .5 - H[q]) * k); } }
+  levelRoads(); stampRoads(); buildGraph();
 }
 export function heightAt(x, z) {
   if (W.room && W.room.has(x, z)) return W.room.y; // the floor of the building the player is in (rooms.js)

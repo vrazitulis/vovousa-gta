@@ -88,7 +88,7 @@ export const takeOver = () => { store.stale = false; warned = false; return flus
 /** Set by the menu when the player picks a quality; the automatic one is not kept. */
 export const setPref = (k, v) => { prefs[k] = v; };
 function putPrefs() { const p = JSON.stringify({ ...prefs, mute: isMuted(), first: G.cam.first ? 1 : 0, st: radio.st }); if (p !== putPrefs.l) try { ls && ls.setItem(PREFS, p); putPrefs.l = p; } catch { } }
-export function loadPrefs() { try { const p = JSON.parse(ls && ls.getItem(PREFS)) || {}; if ([0, 1, 2].includes(p.q)) prefs.q = p.q; setMute(!!p.mute); G.cam.first = p.first ? 1 : 0; if (STATIONS[p.st]) radio.st = p.st; } catch { } return prefs; }
+export function loadPrefs() { try { const p = JSON.parse(ls && ls.getItem(PREFS)) || {}; if ([0, 1, 2].includes(p.q)) prefs.q = p.q; if ([0, 1, 2].includes(p.vo)) prefs.vo = p.vo; setMute(!!p.mute); G.cam.first = p.first ? 1 : 0; if (STATIONS[p.st]) radio.st = p.st; } catch { } return prefs; }
 
 // ---------- putting it back ----------
 /** 1943: its own missions, weapons and place, kept in one corner of the save. on: the player is there now. */
