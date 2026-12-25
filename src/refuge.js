@@ -1,0 +1,114 @@
+// The mountain refuge of Valia Calda. Built after the photographs on katafigiovaliacalda.eu: three storeys of stone and weathered planks towards
+// the meadow, two towards the terrace (ochre over grey crazy paving), a wing to the north, the dark lean-to over the terrace, the pergola and its
+// picket fence. Local frame: u runs south along the house, v west towards the terrace. What no photograph shows is noted where it is built.
+import { THREE, lerp, rng, TAU, clamp } from './util.js';
+import { W, B, heightAt, groundAt, addPoly, addCircle } from './world.js';
+import { signAt, pot } from './village.js';
+import { chair, wall } from './props.js';
+import { plant, scatter } from './flora.js';
+import { ccw, rectPoly, faces, clad, slab, side, block, rail } from './landmarks.js';
+
+const CX = 546.41, CZ = 2453.87, AN = 1.1945, CO = Math.cos(AN), SI = Math.sin(AN), Y = 1011.54, LO = Y - 2.95, HU = 9.9, HV = 6.55;
+export const RP = (u, v) => [CX + u * CO - v * SI, CZ + u * SI + v * CO], inv = (x, z) => [(x - CX) * CO + (z - CZ) * SI, -(x - CX) * SI + (z - CZ) * CO];
+const quad = (u0, u1, v0, v1) => [RP(u0, v0), RP(u1, v0), RP(u1, v1), RP(u0, v1)];
+W.refugeClear = [quad(-12, 16, -14, 30), quad(18, 62, -46, 8)];
+/** The house stands on the edge of the meadow: a storey lower on the river side, a level terrace on the other. */
+export function gradeRefuge() {
+  const H = W.H, n = W.j.n, c = W.j.c, i0 = Math.floor((CX - 40 - B.x0) / c), j0 = Math.floor((CZ - 40 - B.z0) / c);
+  for (let j = j0; j < j0 + 80 / c; j++) for (let i = i0; i < i0 + 80 / c; i++) {
+    const [u, v] = inv(B.x0 + i * c, B.z0 + j * c), k = j * n + i, h = H[k]; if (v < -21 || v > 31) continue;
+    const pv = v > 17; const t = pv ? Y + .06 * Math.min(v - 17, 5) - .14 : v < -4.6 ? LO - .12 : v > 4 ? Y - .14 : lerp(LO - .12, Y - .14, (v + 4.6) / 8.6), e = pv ? Math.max(u - 7.4, -7.4 - u, 0) / (4 + Math.max(0, 20 - v)) : Math.max(Math.abs(u) - 11.4, 0) / 4.5, f = v > 26.5 ? (v - 26.5) / 4.5 : v < -10 ? (-10 - v) / 11 : 0; H[k] = lerp(h, t, clamp(1 - e, 0, 1) * clamp(1 - f, 0, 1));
+  }
+}
+
+const OC = '#dd9a1f', WOOD = '#43281a', DARK = '#2b2623', IRON = '#1f2224', GREEN = '#0f5f4c', STONE = '#ffffff', YEL = '#f2cd72';
+const w = (f, s, y, W_ = .95, h = 1.45, o = {}) => { f.win(s, y, W_, h, { shut: 0, frame: 'plaster', fc: OC, pane: WOOD, ...o }); for (const t of [.2, .52, .85]) f.box('~flat', WOOD, W_, .022, .03, s, .02, y + h * t); }, dr = (f, s, y, W_ = 1) => f.door(s, y, W_, 2.1, { c: '#4a2c1c', fan: 0, frame: 'plaster', fc: OC });
+const crazy = (f, y0, y1, s0 = 0, s1 = f.l) => { f.wall('flag', y0, Math.min(y0 + 1, y1), STONE, s0, s1, 0, .7, .36); if (y1 > y0 + 1) f.wall('flag', y0 + 1, y1, STONE, s0, s1, 0, 1, .36); };
+
+/** Bistro table with a round green top on curved iron legs. */
+function round(x, z, y) { const g = W.bk(x, z, 'flat'); g.cyl('#0f5a48', .38, .38, .03, x, y + .74, z, 0, 0, 0, 24); g.cyl('#0a4034', .385, .37, .02, x, y + .725, z, 0, 0, 0, 24); for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + x, p = [[.10, .72], [.05, .5], [.17, .22], [.30, 0]]; for (let k = 0; k < 3; k++) { const [r0, y0] = p[k], [r1, y1] = p[k + 1], l = Math.hypot(r1 - r0, y1 - y0), r = (r0 + r1) / 2; g.tbox('#0f5a48', .02, l, .02, x + Math.sin(a) * r, y + (y0 + y1) / 2, z + Math.cos(a) * r, a, 1, -Math.atan2(r1 - r0, y0 - y1)); } } addCircle(x, z, .42, y + .7); }
+/** Long dark-green table on an iron frame, with iron chairs along both sides. */
+function long(x, z, a, y, L = 1.9, red = 0) {
+  const c = Math.cos(a), s = Math.sin(a), P = (p, q) => [x + p * c + q * s, z - p * s + q * c], b = W.bk(x, z, 'wood'), f = W.bk(x, z, '~flat'); for (let i = 0; i < 5; i++) { const [X, Z] = P(0, -.32 + i * .16); b.tbox('#24382e', L, .035, .15, X, y + .75, Z, a, .6, 0, 0, 1); }
+  for (const p of [-1, 1]) { for (const q of [-1, 1]) { const [X, Z] = P(p * (L / 2 - .12), q * .3); f.box(IRON, .025, .74, .025, X, y + .37, Z, 0, a, 0); } const [X, Z] = P(p * (L / 2 - .12), 0); f.box(IRON, .02, .02, .6, X, y + .2, Z, 0, a, 0); f.box(IRON, .02, .02, .6, X, y + .5, Z, 0, a, 0); }
+  for (const q of [-1, 1]) { if (red && q < 0) { for (const [o, h] of [[-.62, .46], [-.74, .46]]) { const [X, Z] = P(0, o); b.tbox('#a8301e', L, .04, .11, X, y + h, Z, a, .7, 0, 0, 1); } for (const h of [.66, .82]) { const [X, Z] = P(0, -.84); b.tbox('#a8301e', L, .12, .035, X, y + h, Z, a, .7); } for (const p of [-1, 1]) { const [X, Z] = P(p * (L / 2 - .1), -.72); b.tbox('#8a2416', .06, .9, .3, X, y + .43, Z, a, .7); } continue; }
+    for (let i = 0; i < 3; i++) { const p = (i - 1) * L / 3.1, h = a + (q > 0 ? Math.PI : 0), [X, Z] = P(p, q * .62), cc = Math.cos(h), ss = Math.sin(h), R = (u, v) => [X + u * cc + v * ss, Z - u * ss + v * cc]; f.box('#b98a4e', .38, .03, .38, X, y + .46, Z, 0, h, 0); for (const [u, v] of [[-.18, .18], [.18, .18], [-.18, -.18], [.18, -.18]]) { const [A, D] = R(u, v), t = v < 0 ? .95 : .46; f.box(IRON, .018, t, .018, A, y + t / 2, D, 0, h, 0); } for (const t of [.62, .92]) { const [A, D] = R(0, -.18); f.box(IRON, .36, .02, .016, A, y + t, D, 0, h, 0); } for (const u of [-.09, 0, .09]) { const [A, D] = R(u, -.18); f.box(IRON, .012, .3, .012, A, y + .77, D, 0, h, 0); } } }
+  addPoly([P(-L / 2, -.38), P(L / 2, -.38), P(L / 2, .38), P(-L / 2, .38)], y + .76);
+}
+/** Pointed pickets between two points, following the ground. */
+function pickets(A, C) { const L = Math.hypot(C[0] - A[0], C[1] - A[1]), a = Math.atan2(C[0] - A[0], C[1] - A[1]), n = Math.round(L / .19), nx = Math.cos(a), nz = -Math.sin(a); for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(A[0], C[0], t), z = lerp(A[1], C[1], t), y = groundAt(x, z), b = W.bk(x, z, '~wood'), c = ['#7d6048', '#8a6b50', '#745841'][i % 3]; b.tbox(c, .024, .92, .115, x, y + .5, z, a, .7); b.tbox(c, .023, .082, .082, x, y + .955, z, a, .7, Math.PI / 4); } for (let k = 0; k < Math.ceil(L / 2); k++) { const m = Math.ceil(L / 2), t0 = k / m, t1 = (k + 1) / m, p = [lerp(A[0], C[0], t0), lerp(A[1], C[1], t0)], q = [lerp(A[0], C[0], t1), lerp(A[1], C[1], t1)], yp = groundAt(...p), yq = groundAt(...q), l = L / m, b = W.bk(p[0], p[1], 'wood'); for (const h of [.28, .74]) b.tbox('#6b4f3a', .04, .08, Math.hypot(l, yq - yp) + .02, (p[0] + q[0]) / 2 + nx * .03, (yp + yq) / 2 + h, (p[1] + q[1]) / 2 + nz * .03, a, .6, -Math.atan2(yq - yp, l), 0, 1); b.tbox('#6b4f3a', .09, 1.0, .09, p[0] + nx * .05, yp + .45, p[1] + nz * .05, a, .6); } block(A, C, groundAt(...A) - 1, Math.max(groundAt(...A), groundAt(...C)) + .95); }
+
+W.build.refuge = (b, k) => {
+  const F = faces(b.p, k, b.cx, b.cz), r = rng(77), U1 = Y + 2.98, E = Y + 5.75, G = '#dfe1df', base = LO - 2; b.y = Y; b.top = E;
+  // The north wing towards the terrace, two storeys like the rest of that side.
+  const wing = [...RP(-5.0, 7.95), 2.75, 1.42, AN], WF = faces(rectPoly(wing), k, b.cx, b.cz).filter(f => f.nx * SI - f.nz * CO < .5); addPoly(rectPoly(wing), E + 1);
+  const top = [...RP(.8, .95), 8.75, 5.62, AN], TF = faces(rectPoly(top), k, b.cx, b.cz), west = f => f.nx < -.7, east = f => f.nx > .7;
+  for (const f of F) { if (west(f)) { crazy(f, base, U1); continue; } if (east(f)) { f.wall('stone', base, LO + 1, G, 0, f.l, 0, .62); f.wall('stone', LO + 1, U1, G); continue; } f.wall('stone', base, U1, G); }
+  for (const f of WF) { crazy(f, base, U1); f.wall('plaster', U1, E, YEL); } for (const f of TF) f.wall('plaster', U1 - .05, E, YEL, 0, f.l, west(f) ? .012 : 0);
+  k.roof(b.cx, b.cz, 'slate', 'plaster', top, E, .7, .36, false, '#a7a39e', YEL); k.roof(b.cx, b.cz, 'slate', 'plaster', [...RP(-5.0, 4.6), 2.75, 4.77, AN], E, .7, .36, false, '#a7a39e', YEL);
+  { const P = ccw(rectPoly([CX, CZ, HU, HV, AN], .1)), a = k.bk(b.cx, b.cz, 'ashlar'), m = [b.cx, U1 + .03, b.cz]; for (let i = 0; i < 4; i++) { const q = (i + 1) % 4; a.tri([P[i][0], U1 + .02, P[i][1]], [P[q][0], U1 + .02, P[q][1]], m, '#a9a69c', [[0, 0], [5, 0], [2.5, 2.5]]); } } // the ledge left by the set-back top floor
+  for (const f of F) if (!west(f)) f.box('ashlar', '#8d8b84', f.l + .24, .12, .2, f.l / 2, .06, U1 - .04, .45);
+  for (const [u, v, h, m, c] of [[-6.6, 3.2, 2.3, 'plaster', '#efece4'], [1.2, -1.6, 2.4, 'plaster', '#efece4'], [8.2, 3.6, 2.7, 'stone', '#b9b7b0'], [-7.2, -3.4, 2.0, 'plaster', '#9a4a38']]) { const [x, z] = RP(u, v); k.bk(x, z, m).tbox(c, .6, h, .55, x, E + h / 2 - .1, z, -AN, .42); k.bk(x, z, 'ashlar').tbox('#8a857c', .78, .08, .72, x, E + h + .12, z, -AN, .5); for (const q of [-1, 1]) k.bk(x, z, 'flat').tbox('#6f6a62', .06, .2, .5, x + CO * q * .24, E + h, z + SI * q * .24, -AN); if (u > 8) b.smoke = [x, E + h + .3, z]; }
+
+  for (const f of TF) { // the ochre floor
+    if (west(f)) { for (const s of [6.15, 8.2, 9.3, 10.4, 13.1, 15.6, 16.8]) w(f, s, U1 + .75, .82, 1.3); { const p = f.at(17.35 - .4, .3, U1 + .35); const d = k.bk(p[0], p[2], '~flat'); d.geo(new THREE.SphereGeometry(.42, 14, 5, 0, TAU, 0, .72), '#e4e4e0', p[0] + f.nx * .25, p[1] + .25, p[2] + f.nz * .25, -1.15, f.an + Math.PI, 0); d.box('#8a8d90', .04, .04, .5, p[0], p[1], p[2], 0, f.an, 0); } }
+    else if (east(f)) for (const s of [1.2, 3.4, 4.6, 7.0, 9.4, 11.4, 13.6, 15.2]) w(f, s, U1 + .5, .85, 1.25); else for (const s of [2.4, 5.4, 8.6]) w(f, s, U1 + .6, .85, 1.25); }
+  for (const f of WF) { if (west(f)) { for (const s of [1.0, 3.3, 4.4]) w(f, s, U1 + .75, .82, 1.3); for (const s of [1.1, 2.75, 4.4]) w(f, s, Y + .85, .85, 1.45); } else if (f.nz > 0) { w(f, 1.4, U1 + .75, .8, 1.3); dr(f, 1.4, Y, .95); } else w(f, 1.4, Y + .85, .85, 1.45); }
+
+  for (const f of F) {
+    if (east(f)) { // towards the meadow
+      const S = u => u; f.box('wood', '#6d655a', f.l, .16, .14, f.l / 2, .03, Y - .02, .5, 1); for (const [a, e] of [[0, 6.6], [13.6, 19.8]]) { for (let u = a; u < e - .05; u += .235) f.box('~wood', ['#8a6f58', '#756050', '#97806a', '#6b5545'][(u * 37 | 0) % 4], .225, 2.9, .05, S(u + .12), .035, LO + 1.45, .5); f.wall('wood', LO, LO + 2.9, '#8a7b69', S(a), S(e), .03); }
+      for (const u of [1.6, 5.7, 8.6, 11.9, 17.4]) w(f, u, LO + .8, .9, 1.45); for (const [u, W_] of [[3.3, .95], [10.2, 1.15], [15.8, .95]]) dr(f, u, LO, W_); for (const u of [3.4, 5.7, 8.7, 10.3, 11.9, 15.7, 17.4]) w(f, u, Y + .85, .95, 1.55);
+      for (const [a, e] of [[7.9, 12.7], [14.9, 18.2]]) { const A = f.at(a, .8, Y + 2.6), D = f.at(e, .8, Y + 2.6), C = f.at(e, 0, Y + 2.9), K = f.at(a, 0, Y + 2.9); f.b('slate').quad(A, D, C, K, '#8f8a82', [[0, 0], [1.6, 0], [1.6, .3], [0, .3]]); f.b('wood').quad(K, C, D, A, '#6d5a48'); for (let u = a + .2; u < e; u += (e - a - .4) / 3) f.box('~wood', '#5d4a3a', .07, .1, .75, u, .38, Y + 2.68, .5); }
+      for (const u of [.35, 7.4, 13.3, 19.5]) f.box('~flat', '#d8d8d4', .09, 6.0, .09, u, .08, LO + 3.0); f.box('~flat', '#8b9298', .22, 3.9, .22, 14.0, .3, U1 + 1.7); f.box('~flat', '#8b9298', .22, .22, .4, 14.0, .15, U1 - .15);
+      for (const [a, e] of [[0, 5.8], [10.9, 16.7]]) { const A = f.at(a, 1.6, 0), D = f.at(e, 1.6, 0); wall([[A[0], A[2]], [D[0], D[2]]], .6, .45); } continue; }
+    if (!west(f)) { for (const s of [2.4, 5.6, 9.8]) w(f, s, Y + .85, .9, 1.4); continue; }
+    // the covered terrace
+    const D = 4.6, y = Y + .02, DS = 11.55, P = [[0, 0], [f.l, 0], [f.l, D], [0, D]].map(([s, o]) => { const p = f.at(s, o, 0); return [p[0], p[2]]; }); slab(P, y, 'flag', '#e6d8c0'); for (const [i, j] of [[1, 2], [2, 3], [3, 0]]) { side(P[i], P[j], base, y); side(P[j], P[i], base, y); }
+    f.door(DS, Y, 1.2, 2.25, { c: '#4a2c1c', frame: 'plaster', fc: OC }); { const p = f.at(DS, 1, 0); b.door = { x: p[0], z: p[2], nx: f.nx, nz: f.nz, y: Y }; } for (const s of [9.0, 13.5, 14.8, 17.2, 18.5]) { w(f, s, Y + .7, 1.0, 1.65); f.box('ashlar', '#8f8b82', 1.36, .05, .34, s, .1, Y + .66, .5); const c = f.at(s - .22, .16, Y + .69), e = f.at(s + .2, .16, Y + .69); pot(W.bk(c[0], c[2], '~flat'), ...c, r, .85); if (r() < .7) pot(W.bk(e[0], e[2], '~flat'), ...e, r, .85); }
+    const n = 7; for (let i = 0; i <= n; i++) { const s = lerp(.12, f.l - .12, i / n), q = f.at(s, D - .25, 0); f.box('wood', DARK, .14, 2.55, .14, s, D - .25, y + 1.27, .5); addCircle(q[0], q[2], .12); }
+    for (let s = .3; s < f.l; s += .82) { const A = f.at(s, .05, y + 2.98), C = f.at(s, D + .4, y + 2.5); k.bk(A[0], A[2], 'wood').tbox('#3a2d25', .07, .13, Math.hypot(D + .35, .48), (A[0] + C[0]) / 2, (A[1] + C[1]) / 2, (A[2] + C[2]) / 2, f.an, .5, Math.atan2(.48, D + .35), 0, 1); }
+    f.box('wood', DARK, f.l, .16, .14, f.l / 2, D - .25, y + 2.58, .5, 1); { const R = (o, h) => [f.at(-.4, o, h), f.at(f.l + .4, o, h)], [a, c] = R(0, y + 3.1), [e, g] = R(D + .55, y + 2.56), kk = .4, l = f.l + .8; k.bk(a[0], a[2], 'slate').quad(e, g, c, a, '#4b4a4d', [[0, 0], [l * kk, 0], [l * kk, 2], [0, 2]]); const dn = v => [v[0], v[1] - .05, v[2]]; k.bk(a[0], a[2], 'wood').quad(dn(a), dn(c), dn(g), dn(e), '#5d4c40', [[0, 0], [0, l * kk], [2, l * kk], [2, 0]]); f.box('~flat', '#2c2c2f', l, .12, .1, f.l / 2, D + .58, y + 2.54);
+      const N = [[7.0, 1.5], [f.l - 1, 1.5], [f.l - 1, 3.9], [7.0, 3.9]].map(([s, o]) => f.at(s, o, y + 2.82 - o * .11 - (o > 1 ? .12 : 0))); k.bk(a[0], a[2], 'flat').quad(N[0], N[1], N[2], N[3], '#1f6a52'); }
+    for (const [s0, s1] of [[0, 6.0], [7.6, 10.4], [12.6, f.l]]) { f.box('stone', G, s1 - s0, .62, .42, (s0 + s1) / 2, D - .2, y + .31, .42); f.box('ashlar', '#cfcac0', s1 - s0 + .06, .07, .54, (s0 + s1) / 2, D - .2, y + .65, .45); const A = f.at(s0, D - .2, 0), C = f.at(s1, D - .2, 0); block([A[0], A[2]], [C[0], C[2]], base, y + .8); }
+    { const A = f.at(f.l - .05, .1, 0), C = f.at(f.l - .05, D - .3, 0); rail([A[0], A[2]], [C[0], C[2]], y, y, 'wood', DARK, .95); const a2 = f.at(.05, 3.1, 0), c2 = f.at(.05, D - .3, 0); rail([a2[0], a2[2]], [c2[0], c2[2]], y, y, 'wood', DARK, .95); }
+    for (let s = 6.6; s < f.l; s += 2.2) { const p = f.at(s, D - .5, 0), q = W.bk(p[0], p[2], '~flat'); q.sph('#f2efe4', .045, p[0], y + 2.28, p[2]); q.box('#1a1a1a', .008, .2, .008, p[0], y + 2.42, p[2], 0, 0, 0); } for (const s of [8, 12.6, 16]) { const p = f.at(s, .16, 0), q = W.bk(p[0], p[2], '~flat'); q.cyl('#3a3c3c', .1, .1, .05, p[0], y + 2.1, p[2], Math.PI / 2, f.an, 0, 12); q.sph('#e8e2cc', .07, p[0] + f.nx * .05, y + 2.1, p[2] + f.nz * .05); }
+    W.later.push(scene => { const at = (s, o) => { const p = f.at(s, o, 0); return [p[0], p[2]]; };
+      for (const [s, o] of [[7.6, 1.5], [18.6, 3.0]]) { const [x, z] = at(s, o); round(x, z, y); for (let i = 0; i < 3; i++) { const a = i * 2.1 + s; chair(x + Math.sin(a) * .74, z + Math.cos(a) * .74, a + Math.PI, GREEN, y); } } for (const [s, o, red] of [[9.2, 3.0, 0], [14.2, 1.15, 1], [16.6, 1.15, 1], [14.6, 3.2, 0]]) { const [x, z] = at(s, o); long(x, z, f.an, y, 1.9, red); }
+      const red = []; for (let i = 0; i < 70; i++) { const [x, z] = at(f.l + .02 + r() * .12, .5 + r() * 3.8), t = Math.pow(r(), .7); red.push([x, y + .9 + t * 1.6, z, r() * TAU, .7 + r() * .4, .5 + r() * .5]); } scatter(scene, W.ivyG, red, [1.9, .16, .14]); garden(scene, y); });
+  }
+};
+
+/** Flagged yard, pergola with vines, picket fence and flower beds in front of the terrace; then the campsite on the meadow. */
+function garden(scene, y) {
+  const r = rng(41), bk = W.bk, V0 = HV + 4.6; slab(quad(-4, 10.6, V0, 17), Y - .02, 'flag', '#d8c8ac'); wall([RP(10.8, 12.4), RP(10.8, 17.2)], .5, .42);
+  // the roofed seating area: heavy posts, crossed beams, pale sheeting, climbers along the edges
+  const u0 = -5.4, u1 = 4.7, v0 = 19.9, v1 = 25.1, YF = Y + .16, PY = YF + 2.55; slab(quad(u0 - .5, u1 + .5, v0 - .5, v1 + .5), YF, 'flag', '#cdbd9e'); { const Q = ccw(quad(u0 - .5, u1 + .5, v0 - .5, v1 + .5)); for (let i = 0; i < 4; i++) side(Q[i], Q[(i + 1) % 4], Y - 1.4, YF, '#ddd6c8'); }
+  for (let i = 0; i < 4; i++) for (const v of [v0, v1]) { const [x, z] = RP(lerp(u0, u1, i / 3), v); bk(x, z, 'wood').tbox('#6a4c36', .19, 2.6, .19, x, YF + 1.28, z, -AN, .5); addCircle(x, z, .14); for (const q of [-1, 1]) { const [a, c] = RP(lerp(u0, u1, i / 3) + q * .34, v); if ((i || q > 0) && (i < 3 || q < 0)) bk(a, c, '~wood').tbox('#6a4c36', .1, .9, .1, a, YF + 2.15, c, -AN, .5, 0, -q * .78); } }
+  for (const v of [v0, v1]) { const [x, z] = RP((u0 + u1) / 2, v); bk(x, z, 'wood').tbox('#7a5a42', u1 - u0 + 1.2, .2, .12, x, PY, z, -AN, .5, 0, 0, 1); } for (let u = u0 - .3; u <= u1 + .4; u += .72) { const [x, z] = RP(u, (v0 + v1) / 2); bk(x, z, 'wood').tbox('#7d5e46', .08, .16, v1 - v0 + 1.5, x, PY + .17, z, -AN, .5, 0, 0, 1); }
+  { const c = quad(u0 - .5, u1 + .5, v0 - .6, v1 + .6), h = [PY + .30, PY + .30, PY + .42, PY + .42], A = c.map((p, i) => [p[0], h[i], p[1]]), uv = [[0, 0], [4, 0], [4, 2], [0, 2]]; bk(...c[0], 'metal').quad(A[0], A[1], A[2], A[3], '#efe6d2', uv); bk(...c[0], 'metal').quad(A[3], A[2], A[1], A[0], '#b9ae98', uv); const [x, z] = RP(0, v0 - .62); bk(x, z, 'wood').tbox('#5d4433', u1 - u0 + 1.1, .16, .05, x, PY + .27, z, -AN, .5, 0, 0, 1); signAt(scene, ['ΚΑΤΑΦΥΓΙΟ ΒΑΛΙΑ ΚΑΛΝΤΑ'], x + CO * 2.6 + SI * .06, PY - .1, z + SI * 2.6 - CO * .06, Math.atan2(SI, -CO), 2.3, .42, '#ece6d6', '#3a3a34'); }
+  for (const [u, v] of [[-3.4, 21.3], [0, 21.3], [3.0, 21.3], [-3.4, 23.8], [0, 23.8], [3.0, 23.8]]) { const [x, z] = RP(u, v); long(x, z, -AN, YF, 1.7); } for (let u = -4; u < 4.6; u += 2) { const [x, z] = RP(u, v0 + .5), q = bk(x, z, '~flat'); q.sph('#f2efe4', .05, x, PY - .22, z); q.box('#1a1a1a', .008, .22, .008, x, PY - .08, z); }
+  const vine = [], leaf = (u, v, h, k = 1) => { const [x, z] = RP(u, v); vine.push([x, h, z, r() * TAU, (1 + r() * .5) * k, (.6 + r() * .5) * k]); }; for (let i = 0; i < 70; i++) leaf(lerp(u0, u1, r()), r() < .5 ? v0 - .4 + r() * .5 : v1 - .1 + r() * .5, PY - .15 + r() * .35, .8); for (const u of [u0, u1]) for (const v of [v0, v1]) for (let i = 0; i < 9; i++) leaf(u + (r() - .5) * .3, v + (r() - .5) * .3, YF + .1 + i * .27, .55); scatter(scene, W.ivyG, vine, [.8, 1, .5]);
+  pickets(RP(u0 - 1, 26.9), RP(6.6, 26.9)); pickets(RP(6.6, 26.9), RP(6.6, 20.4)); pickets(RP(u0 - 1, 21.5), RP(u0 - 1, 26.9)); { const fl = []; for (let i = 0; i < 60; i++) { const k = i % 3, [x, z] = k === 0 ? RP(lerp(u0, 6.4, r()), 27.3 + r() * .4) : k === 1 ? RP(7.0 + r() * .5, lerp(20.4, 26.8, r())) : RP(5.4 + r() * 1.0, lerp(20.5, 26.4, r())), g = groundAt(x, z), h = .28 + r() * .35, b = bk(x, z, '~flat'); fl.push([x, g + .05, z, r() * TAU, .5 + r() * .4, h * 1.6]); for (let q = 0; q < 4; q++) b.sph(['#f0b41e', '#f5c93a', '#e88a2a', '#f7f2e6'][(i + q) % 4], .045, x + (r() - .5) * .4, g + h + r() * .16, z + (r() - .5) * .4); } scatter(scene, W.ivyG, fl, [.75, 1.05, .45]); }
+  plant(scene, W.juniperG, [[...RP(9.4, 19.6), 4.6, .9, 1], [...RP(9.0, 15.6), 3.2, .6, 2], [...RP(-12.6, 14.8), 9, .5, 3], [...RP(12.9, 12.4), 7.5, .5, 5]]); for (const [u, v] of [[9.4, 19.6], [9.0, 15.6], [-12.6, 14.8], [12.9, 12.4]]) addCircle(...RP(u, v), .3);
+  { const n = [[-1.8, 13.2], [1.4, 15.0], [5.2, 13.2]]; for (const [u, v] of n) { const [x, z] = RP(u, v); round(x, z, Y - .02); for (let i = 0; i < 3; i++) { const a = i * 2.1 + u; chair(x + Math.sin(a) * .76, z + Math.cos(a) * .76, a + Math.PI, GREEN, Y - .02); } } }
+  sites(scene);
+}
+
+/** Dome tent: two crossed poles, panels in two shades, a dark door. L long, H high. */
+function dome(x, z, a, L, H, c, c2, tunnel) {
+  const y = groundAt(x, z) - .04, f = W.bk(x, z, 'flat'), C = Math.cos(a), S = Math.sin(a), P = (u, h, v) => [x + u * C + v * S, y + h, z - u * S + v * C], n = 14, m = 5;
+  if (tunnel) { const R = L / 2.6, N = 10; for (let k = 0; k < 4; k++) { const v0 = -L / 2 + L * k / 4, v1 = v0 + L / 4, s = q => q <= -L / 2 + .01 || q >= L / 2 - .01 ? .82 : 1; for (let i = 0; i < N; i++) { const t0 = Math.PI * i / N, t1 = Math.PI * (i + 1) / N, q = (t, v) => P(Math.cos(t) * R * s(v), Math.sin(t) * H * s(v), v), A = [q(t0, v0), q(t1, v0), q(t1, v1), q(t0, v1)]; f.quad(...A, k % 2 ? c : c2); f.quad(...[...A].reverse(), '#3a3c40'); } } for (const e of [-1, 1]) for (let i = 0; i < N; i++) { const t0 = Math.PI * i / N, t1 = Math.PI * (i + 1) / N, q = t => P(Math.cos(t) * R * .82, Math.sin(t) * H * .82, e * L / 2), o = P(0, 0, e * (L / 2 + .3)); f.tri(q(t0), q(t1), o, c2); f.tri(q(t1), q(t0), o, c2); } const o = L / 2 + .16; f.quad(P(-.4, .02, o), P(.4, .02, o), P(.25, H * .6, o - .1), P(-.25, H * .6, o - .1), '#1c1e22'); }
+  else for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const e0 = j / m * Math.PI / 2, e1 = (j + 1) / m * Math.PI / 2, t0 = i / n * TAU, t1 = (i + 1) / n * TAU, q = (e, t) => P(Math.cos(e) * Math.cos(t) * L / 2, Math.sin(e) * H, Math.cos(e) * Math.sin(t) * L * .42), A = [q(e0, t1), q(e0, t0), q(e1, t0), q(e1, t1)], door = Math.abs(i + .5 - n / 4) < 1.2 && j < 3; f.quad(...A, door ? '#1c1e22' : (i >> 1) % 2 ? c : c2); if (j === 0) f.quad(...[...A].reverse(), '#3a3c40'); }
+  for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const A = P(u * L * .33, H * .5, v * L * .28), D = P(u * L * .68, 0, v * L * .55), l = Math.hypot(D[0] - A[0], D[1] - A[1], D[2] - A[2]); W.bk(x, z, '~flat').tbox('#e8a02a', .008, .008, l, (A[0] + D[0]) / 2, (A[1] + D[1]) / 2, (A[2] + D[2]) / 2, Math.atan2(D[0] - A[0], D[2] - A[2]), 1, Math.asin((A[1] - D[1]) / l)); }
+  addCircle(x, z, L * .42, y + H);
+}
+export const CAMP = { x: 592, z: 2512 };
+/** Campsite, trail signs and the E6 markers round the refuge. */
+function sites(scene) {
+  for (const [x, z, a, L, H, c, c2, t] of [[590, 2505, .4, 2.6, 1.25, '#8d959b', '#454a50'], [598, 2521, 2.2, 3.6, 1.5, '#2f5f8f', '#24456a', 1], [584, 2527, 1.2, 2.5, 1.2, '#7fae2e', '#5f8a20'], [604, 2533, .1, 2.6, 1.25, '#d8dad6', '#b2b6b4'], [574, 2519, 2.7, 2.4, 1.15, '#c8702c', '#8a4a1c'], [602, 2496, 1.9, 3.4, 1.45, '#6a6f62', '#4a4f44', 1]]) dome(x, z, a, L, H, c, c2, t);
+  { const { x, z } = CAMP, y = groundAt(x, z), f = W.bk(x, z, 'rock') || W.bk(x, z, 'flat'), g = W.bk(x, z, 'flat'), w = W.bk(x, z, 'wood'); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; g.geo(new THREE.IcosahedronGeometry(.16 + (i % 3) * .02, 1), ['#8a8780', '#77746d', '#9a968c'][i % 3], x + Math.cos(a) * .55, y + .06, z + Math.sin(a) * .55, i, i * 2, 0, 1, .75, 1); } for (let i = 0; i < 4; i++) w.geo(new THREE.CylinderGeometry(.045, .05, .75, 7), '#2a201a', x, y + .12 + (i > 1 ? .07 : 0), z, Math.PI / 2, i * 1.3, 0); }
+  const post = (x, z, h, L) => { const y = groundAt(x, z); W.bk(x, z, 'wood').tbox('#8a6f52', .11, 2.4, .11, x, y + 1.1, z, h, .5); L.forEach(([t, bg, fg, w = 1.1, hh = .3], i) => signAt(scene, t, x + Math.sin(h) * .075, y + 2.05 - i * .38, z + Math.cos(h) * .075, h, w, hh, bg, fg)); };
+  post(498, 2384, -1.2, [[['ΚΑΤΑΦΥΓΙΟ ➔', 'REFUGE'], '#17181a', '#f4c13a', 1.2, .36], [['E6'], '#f0c02c', '#17181a', .34, .34]]); post(546, 2492, .4, [[['ΒΑΛΙΑ ΚΑΛΝΤΑ'], '#6b3f22', '#f3e6c8'], [['CAMPING ➔'], '#2f5b3b', '#fff', 1]]);
+  post(-12.5, 14.5, 1.2, [[['ΒΑΛΙΑ ΚΑΛΝΤΑ · E6'], '#6b3f22', '#f3e6c8', 1.3], [['ΚΑΤΑΦΥΓΙΟ 3 km'], '#17181a', '#f4c13a', 1.2], [['ΑΓ. ΠΑΡΑΣΚΕΥΗ'], '#6b3f22', '#f3e6c8', 1.1]]);
+}
