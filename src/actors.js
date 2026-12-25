@@ -33,6 +33,24 @@ function gait(u, o, dt, v, load) {
   for (let i = 0; i < 2; i++) { const l = i ? 'R' : 'L', q = i ? -1 : 1, z = GA.z[i], y = u.hipY - GA.y[i], d = clamp(Math.hypot(z, y), .3, len * .9985), f = Math.atan2(z, y), th = f + Math.acos(clamp((L.l1 ** 2 + d * d - L.l2 ** 2) / (2 * L.l1 * d), -1, 1)), sh = f - Math.acos(clamp((L.l2 ** 2 + d * d - L.l1 ** 2) / (2 * L.l2 * d), -1, 1)), hx = -(th - L.a1), kx = -(sh - L.a2) - hx; S('leg' + l, hx, yaw * .8 + q * .04 * (1 - run), q * add + roll); S('shin' + l, Math.max(-.05, kx), 0, 0); S('foot' + l, clamp(GA.a[i] - hx - kx, -.75, .9), q * .10 * (1 - run * .7), -q * add * .9); }
   u.run = run; u.fast = fast; u.wk = w; u.s2 = s2; u.c2 = c2; u.yaw = yaw; u.roll = roll; return u.hipY - std;
 }
+// ---------- hands ----------
+const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), V4 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Q3 = new THREE.Quaternion(), M1 = new THREE.Matrix4(), BX = new THREE.Box3();
+/** Lets one arm reach: the knuckles come to T (in the frame of the whole figure), the palm looks along n. Two bones, elbow down and out. */
+function reach(g, u, sd, T, n, k) {
+  const { S, E, G } = u.arm, J = u.J, A = sd > 0 ? J.armL : J.armR, F = sd > 0 ? J.foreL : J.foreR, a1 = V1.set((E[0] - S[0]) * sd, E[1] - S[1], E[2] - S[2]), L1 = a1.length(), f1 = V2.set((G[0] - E[0]) * sd, G[1] - E[1], G[2] - E[2]), L2 = f1.length();
+  M1.copy(J.torso.matrixWorld).invert().multiply(g.matrixWorld); const t = V3.copy(T).applyMatrix4(M1).sub(A.position); let d = t.length(); const D = Math.min(d, (L1 + L2) * .985); t.multiplyScalar(1 / d); d = Math.max(D, Math.abs(L1 - L2) + .02);
+  const c = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), h = L1 * Math.sqrt(Math.max(0, 1 - c * c)), o = V4.set(.42 * sd, -1, -.25); o.addScaledVector(t, -o.dot(t)).normalize(); const ex = t.x * L1 * c + o.x * h, ey = t.y * L1 * c + o.y * h, ez = t.z * L1 * c + o.z * h, fx = t.x * d - ex, fy = t.y * d - ey, fz = t.z * d - ez;
+  Q1.setFromUnitVectors(a1.normalize(), V4.set(ex, ey, ez).normalize()); const dir = new THREE.Vector3(fx, fy, fz).normalize(); Q2.setFromUnitVectors(f1.normalize(), dir);
+  const p = V4.set(-sd, 0, 0).applyQuaternion(Q2), w = V1.copy(n).transformDirection(M1); p.addScaledVector(dir, -p.dot(dir)).normalize(); w.addScaledVector(dir, -w.dot(dir)).normalize(); const an = Math.atan2(V2.crossVectors(p, w).dot(dir), p.dot(w)); Q2.premultiply(Q3.setFromAxisAngle(dir, an));
+  A.quaternion.slerp(Q1, k); F.quaternion.slerp(Q2.premultiply(Q1.invert()), k);
+}
+/** What is being carried, as a box in the frame of the figure. Flat and round things lie on the palms, upright ones are held by their sides. */
+function grab(g) { for (const m of g.children) { if (!m.visible || m.isSkinnedMesh || m.isBone || m === g.userData.J.body || m.position.y < .5) continue; m.updateMatrix(); BX.makeEmpty(); m.traverse(q => { if (!q.geometry) return; if (!q.geometry.boundingBox) q.geometry.computeBoundingBox(); q.updateMatrix(); const b = q.geometry.boundingBox.clone(); if (q !== m) b.applyMatrix4(q.matrix); b.applyMatrix4(m.matrix); BX.union(b); }); return BX.isEmpty() ? null : BX; } return null; }
+const TG = new THREE.Vector3(), PN = new THREE.Vector3();
+function carry(g, u, k) {
+  const b = grab(g); if (!b) return false; u.J.torso.updateWorldMatrix(true, false); const w = (b.max.x - b.min.x) / 2, h = b.max.y - b.min.y, zc = (b.min.z + b.max.z) / 2, xc = (b.min.x + b.max.x) / 2, side = h > .24 && w < .34, z = clamp(side ? zc : lerp(b.min.z, zc, .8), .24, .52);
+  for (const sd of [1, -1]) { const x = side ? w + .018 : Math.min(w * .72, .2); TG.set(xc + sd * x, side ? b.min.y + h * .35 : b.min.y - .034, z); PN.set(side ? -sd : -sd * .25, side ? .12 : 1, 0).normalize(); reach(g, u, sd, TG, PN, k); } u.gr = side ? .1 : -.25; return true;
+}
 /** st: {v speed, mode} modes: idle walk sit drive talk punch down dance swim jump play ride carry */
 export function animPerson(g, dt, s) {
   const { J, o } = g.userData, u = g.userData, v = s.v || 0, m = s.mode || 'idle', moving = !BUSY[m], R = (n, x = 0, y = 0, z = 0) => { const r = J[n].rotation; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k; };
@@ -46,15 +64,17 @@ export function animPerson(g, dt, s) {
   else if (m === 'jump') { R('legL', -.7); R('shinL', 1.1); R('legR', .15); R('shinR', .5); R('armL', -1.2, 0, .6); R('armR', -1.0, 0, -.6); R('foreL', -.4); R('foreR', -.4); }
   else { by = gait(u, o, dt, v, m === 'carry' ? 1 : 0); const { run, fast, wk: w, s2, c2 } = u, sk = o.skirt ? .7 : 1, br = Math.sin(t * 1.7) * .03; bx += (.02 + run * .09 + fast * .10) * w; bz = u.roll * .8; const ty = u.yaw * lerp(1.7, 2.1, run);
     if (s.punch > 0) { const p = Math.sin(clamp(s.punch, 0, 1) * Math.PI); (J.armR.rotation.set(-1.55 * p - .4, 0, .2 * p), J.foreR.rotation.set(-1.4 * (1 - p), 0, 0)); R('armL', -.9, 0, -.1); R('foreL', -1.7); J.torso.rotation.y = .6 * p; }
-    else if (s.gun === 2) { const q = clamp(s.pitch || 0, -.7, .8); R('armR', -1.52 + q, 0, .06); R('foreR', -.05); R('armL', -1.28 + q, 0, -.55); R('foreL', -.42); hx = q * .4; }
-    else if (s.gun) { R('armR', -.28, 0, .12); R('foreR', -.62); R('armL', -.55, 0, -.42); R('foreL', -1.0); }
-    else if (m === 'carry') { R('armL', -.95, 0, -.12); R('armR', -.95, 0, .12); R('foreL', -.75); R('foreR', -.75); }
+    else if (s.gun === 2) { const q = clamp(s.pitch || 0, -.7, .8); R('armR', -1.52 + q, 0, .06); R('foreR', -.05); hx = q * .4; }
+    else if (s.gun) { R('armR', -.28, 0, .12); R('foreR', -.62); }
+    else if (m === 'carry') { if (!u.held) { R('armL', -.95, 0, -.12); R('armR', -.95, 0, .12); R('foreL', -.75); R('foreR', -.75); } }
     else if (m === 'talk') { R('armL', -.3 - Math.max(0, Math.sin(t * 2.3)) * .7, 0, .15); R('foreL', -.9 - Math.sin(t * 3.1) * .5, .3); R('armR', -.25 - Math.max(0, Math.sin(t * 1.9 + 2)) * .8, 0, -.15); R('foreR', -.8 - Math.sin(t * 2.7 + 1) * .5, -.3); hx = Math.sin(t * 3) * .07; }
     else if (m === 'angry') { R('armL', -2.7 + Math.sin(t * 13) * .25, 0, .3); R('foreL', -.7); R('armR', -2.7 + Math.cos(t * 13) * .25, 0, -.3); R('foreR', -.7); }
     else { const sw = lerp(.36, lerp(.50, .74, fast), run) * w * sk, el = lerp(.12 + .14 * w, lerp(1.62, 1.78, fast), run), bk = lerp(.06, lerp(.34, .30, fast), run) * w; // each arm swings with the opposite leg
       R('armL', bk + c2 * sw, -.30 * run, .035 + br + .05 * run); R('armR', o.crook ? .12 - c2 * sw * .35 : bk - c2 * sw, .30 * run, -.035 - br - .05 * run); R('foreL', -el + Math.min(0, c2) * lerp(.22, .30, run) * w, 0, 0); R('foreR', o.crook ? -.34 : -el - Math.max(0, c2) * lerp(.22, .30, run) * w, 0, 0); J.torso.rotation.y = damp(J.torso.rotation.y, ty, 30, dt); if (w < .1) bz = Math.sin(t * .35) * .02; hy = v < .1 ? Math.sin(t * .5) * .35 : 0; } }
   if (!moving) { R('footL', m === 'swim' ? .7 : m === 'jump' ? .45 : 0); R('footR', m === 'swim' ? .7 : m === 'jump' ? .3 : 0); R('hips'); u.hipY = undefined; } if (!(s.punch > 0) && (!moving || POSED[m] || v < .1)) J.torso.rotation.y = damp(J.torso.rotation.y, 0, 12, dt); if (s.look !== undefined) hy = clamp(s.look, -1.1, 1.1);
   J.body.position.y = damp(J.body.position.y, by + (u.fall > .5 ? .18 : 0), moving ? lerp(14, 60, u.gw) : 14, dt); J.body.position.z = damp(J.body.position.z, m === 'swim' ? -.85 : 0, 10, dt); J.body.rotation.x = damp(J.body.rotation.x, m === 'swim' ? 1.3 : -1.5 * u.fall, 12, dt); J.torso.rotation.x = damp(J.torso.rotation.x, m === 'swim' ? 0 : bx, 9, dt); J.torso.rotation.z = damp(J.torso.rotation.z, bz, 9, dt); R('head', hx - bx * .7, hy - (moving ? J.torso.rotation.y + J.hips.rotation.y : 0) * (v > .1 ? .8 : 0), moving ? -bz * .8 : 0);
+  if (s.gun && u.gunM && !(s.punch > 0)) { g.updateWorldMatrix(false, true); TG.set(0, s.gun === 2 ? -.17 : -.25, .02).applyMatrix4(u.gunM.matrixWorld); M1.copy(g.matrixWorld).invert(); TG.applyMatrix4(M1); TG.y -= .035; reach(g, u, 1, TG, PN.set(-.35, 1, 0).normalize(), Math.min(1, dt * 16)); }
+  u.gr = 0; u.held = m === 'carry' && carry(g, u, Math.min(1, dt * 14)); const fist = s.punch > 0 ? 1.15 : m === 'drive' || m === 'ride' ? .95 : s.gun ? .9 : u.held ? u.gr : (u.run || 0) * .55 * (u.gw || 0), gl = m === 'play' ? .35 : fist, gr = m === 'play' ? .35 : o.crook || o.axe || o.clarinet || s.gun ? 1.0 : fist; J.gripL.rotation.z = damp(J.gripL.rotation.z, -gl, 12, dt); J.gripR.rotation.z = damp(J.gripR.rotation.z, gr, 12, dt);
 }
 
 // ---------- vehicles ----------

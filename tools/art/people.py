@@ -61,17 +61,24 @@ def axr(ax,t):
     ax=ax/np.linalg.norm(ax); K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); return np.eye(3)+math.sin(t)*K+(1-math.cos(t))*K@K
 class Poser:
     def __init__(s,v):
-        J=lambda n:v[JI[n]].mean(0); s.J=J; s.ops=[]
+        J=lambda n:v[JI[n]].mean(0); s.J=J; s.palm={'L':1,'R':-1}; s.close=1.3
         s.S={k:J(f'upperarm01.{k}____head') for k in 'LR'}; s.E={k:J(f'lowerarm01.{k}____head') for k in 'LR'}; s.Wr={k:J(f'wrist.{k}____head') for k in 'LR'}; s.R1={};s.R2={};s.E2={}
         for k,sg in (('L',1),('R',-1)):
             s.R1[k]=rot(s.E[k]-s.S[k],np.array([sg*.17,-1,-.03])); s.R2[k]=rot(s.Wr[k]-s.E[k],np.array([sg*.07,-1,.16])); s.E2[k]=s.R1[k]@(s.E[k]-s.S[k])+s.S[k]
     def curl(s,v,FW):
+        """Relaxed hands: fingers closed up and bent towards the palm, a little more towards the little finger; the thumb lies alongside."""
         for k in 'LR':
+            H=lambda f,g,e='head': v[JI[f'finger{f}-{g}.{k}____{e}']].mean(0); W_=lambda f,g: FW[:,[i for i,b in enumerate(BN) if any(b.startswith(f'finger{f}-{h}.{k}') for h in range(g,4))]].sum(1)[:,None]
+            side=H(5,1)-H(2,1); side/=np.linalg.norm(side); d3=H(3,3,'tail')-H(3,1); d3/=np.linalg.norm(d3); pn=np.cross(side,d3); pn/=np.linalg.norm(pn)
+            pn*=s.palm[k]
+            for f in range(2,6): # no spreading
+                d=H(f,3,'tail')-H(f,1); p=d-pn*(d@pn); q=d3-pn*(d3@pn); a=math.atan2(np.cross(p,q)@pn,p@q)*s.close; c=H(f,1); R=axr(pn,a); v=v+W_(f,1)*(((v-c)@R.T+c)-v)
             for f in range(1,6):
                 for g in (1,2,3):
-                    n=f'finger{f}-{g}.{k}'; c=s.J(n+'____head'); d=s.J(n+'____tail')-c; idx=[i for i,b in enumerate(BN) if any(b.startswith(f'finger{f}-{h}.{k}') for h in range(g,4))]; w=FW[:,idx].sum(1)[:,None]
+                    c=H(f,g); d=H(f,g,'tail')-c; w=W_(f,g)
                     if w.max()==0: continue
-                    side=s.J(f'finger2-1.{k}____head')-s.J(f'finger5-1.{k}____head'); a=.38 if f>1 else .15; a*=1+.12*(f-3); R=axr(side,a if k=='L' else -a); v=v+w*(((v-c)@R.T+c)-v)
+                    ax=np.cross(d/np.linalg.norm(d),pn); a=({1:.17,2:.32,3:.22}[g]*(1+.13*(f-3))) if f>1 else {1:.0,2:.18,3:.22}[g]; R=axr(ax,a); v=v+w*(((v-c)@R.T+c)-v)
+            c=H(1,1); d=H(1,3,'tail')-c; a=.72; ax=np.cross(d,d3); R=axr(ax,a); v=v+W_(1,1)*(((v-c)@R.T+c)-v)
         return v
     def pose(s,v,W):
         o=v.copy()
@@ -253,7 +260,7 @@ def bake(name):
     P_=np.concatenate(M.p); P_=(P_-[0,ground,0])/10; W=np.concatenate(M.w); U=np.concatenate(M.u)
     g=lambda q:[round(float(x)/10-(ground/10 if i==1 else 0),4) for i,x in enumerate(q)]
     J={'hips':g([0,hip+.2,0]),'torso':g(ps.J('spine04____head')),'head':g(ps.J('neck02____head')),**{f'arm{k}':g(ps.S[k]) for k in'LR'},**{f'fore{k}':g(ps.E2[k]) for k in'LR'},**{f'leg{k}':g(ps.J(f'upperleg01.{k}____head')) for k in'LR'},**{f'shin{k}':g(ps.J(f'lowerleg01.{k}____head')) for k in'LR'}}
-    hv=vp[(W0[:,2]>.9)&(np.arange(NV)<13380)]; J['eye']=g(eye); J['chin']=g(chin); J['headbox']=[g(hv.min(0)),g(hv.max(0))]; J['hand']=g(((ps.J('wrist.R____head')-ps.E['R'])@ps.R2['R'].T+ps.E2['R'])*.55+.45*vp[JI['finger3-1.R____head']].mean(0)); J['height']=round(float((v[:13380,1].max()-ground)/10),3)
+    hv=vp[(W0[:,2]>.9)&(np.arange(NV)<13380)]; J['eye']=g(eye); J['chin']=g(chin); J['headbox']=[g(hv.min(0)),g(hv.max(0))]; J['hand']=g(((ps.J('wrist.R____head')-ps.E['R'])@ps.R2['R'].T+ps.E2['R'])*.55+.45*vp[JI['finger3-1.R____head']].mean(0)); [J.update({f'grip{k}':g(np.mean([vp[JI[f'finger{f}-1.{k}____head']].mean(0) for f in range(2,6)],0)),f'tip{k}':g(np.mean([vp[JI[f'finger{f}-1.{k}____tail']].mean(0) for f in range(2,6)],0)),f'thumb{k}':g(vp[JI[f'finger1-3.{k}____tail']].mean(0)),f'nail{k}':g(vp[JI[f'finger3-3.{k}____tail']].mean(0))}) for k in 'LR']; J['height']=round(float((v[:13380,1].max()-ground)/10),3)
     J['belly']=round(float(sup(hy+1.6,np.array([0.]),trunk)[0]/10),3); J['chest']=round(float(sup(ps.J('spine01____head')[1],np.array([0.]),trunk)[0]/10),3); J['chestY']=g(ps.J('spine01____head'))[1]
     out={'J':J,'p':np.round(P_,5).reshape(-1).tolist(),'u':np.round(U,5).reshape(-1).tolist(),'w':np.round(W,3).reshape(-1).tolist(),'f':{k:np.concatenate(x).reshape(-1).tolist() for k,x in M.f.items()}}
     json.dump(out,default=float,fp=open(f'{OUT}/{name}.raw.json','w')); print(name,len(P_),{k:len(x)//3 for k,x in out['f'].items()},J['height'],J['hips'],J['torso'],J['armL'],J['foreL'])
