@@ -26,7 +26,7 @@ export function wheelG(r, w, o = {}) {
   b.mat(.9); for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; b.cyl('#0c0c0d', rr * .1, rr * .1, .012, s * h * .47, Math.cos(a) * rr * .72, Math.sin(a) * rr * .72, 0, 0, Math.PI / 2, 8); } return WG[k] = b.build();
 }
 /** Where people sit in each closed vehicle: [x, y, z]; the hips are .5 above y. The seats are built from the same numbers. */
-export const SEATS = { agrotiko: [.36, .21, .1], viva: [.34, .19, -.1], police: [.34, .19, -.1], suv: [.4, .42, .05], sedan: [.36, .08, -.12], hatch: [.36, .14, 0], van: [.38, .34, .62], camper: [.38, .38, 1.32], bus: [.5, .58, 2.1] };
+export const SEATS = { agrotiko: [.36, .21, .1], viva: [.34, .19, -.1], police: [.34, .19, -.1], suv: [.4, .42, .05], sedan: [.36, .11, .06], hatch: [.36, .17, .2], van: [.38, .34, .62], camper: [.38, .38, 1.32], bus: [.5, .58, 2.1] };
 const DK = '#141415', CR = '#d7dade', GL = '#16212a', SEAT = '#3a3029';
 function lamp(b, x, y, z, r, front = 1) { b.mat(.15, .9).cyl(CR, r * 1.16, r * 1.16, .05, x, y, z, Math.PI / 2, 0, 0, 22); b.mat(.05, 0).sph(front ? '#f6f2e2' : '#a01414', r, x, y, z + Math.sign(z) * .02, 1, 1, .35); }
 const rect = (b, x, y, z, w, h, c, d = .03) => b.mat(.08, 0).box(c, w, h, d, x, y, z);
