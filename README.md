@@ -2,7 +2,7 @@
 
 A small open-world comedy game that runs in the browser, set in the real village of Vovousa (Βοβούσα, Aromanian *Bãiasa*) in East Zagori, Epirus. You are Zisis, back from Stuttgart. There are 46 missions in the present, seven more in 1943, and five odd jobs. Every building can be entered, everybody talks aloud, bears come down at night, and there is a pickup, a donkey, a gossip-based police system, and a grandmother with a slipper.
 
-Saved games and save codes from earlier versions still load.
+Saved games and save codes from every earlier version still load, and that has to stay so: `src/save.js` may only ever gain fields.
 
 ## Play
 
@@ -56,6 +56,8 @@ Every now and then a fruit seller, a scrap man or a chair seller drives through 
 ### 1943
 
 Beside the church of St George a gate leads back to October 1943, to seven missions with the partisans and the villagers, up to the day the village was burned. Your present-day game waits on the other side, and one more mission opens there afterwards.
+
+In 1943 the stone bridge has no railing, the square is rough cobbles without the stone bench round the tree, the refuge does not exist, and the houses have hearths, oil lamps and dowry chests but nothing electric. These details are a plausible reconstruction, not documented house by house.
 
 Vovousa was burned by German forces on 23 October 1943, and only the church of St George (1814) survived ([Wikipedia](https://en.wikipedia.org/wiki/Vovousa); also reported by Ta Nea, Ethnos and xiromeropress.gr). That much is history. Everybody in these missions, the fighting in and around the village, and the look of the houses before the fire are invented; no source for a battle in the village was found, and no photograph from before the fire.
 
@@ -139,6 +141,8 @@ Thirty-seven missions that open one after another as you do favours for the vill
 | Valia Calda refuge | 39.91484 N, 21.05546 E | 1,011 m in the elevation model; published figures run from 1,004 to 1,050 m | 2.5 km in a straight line, about 3 km by road |
 | Agia Paraskevi | about 39.9448 N, 21.0440 E | about 1,056 m in the elevation model | 1.0 km in a straight line |
 
+The graveyard behind St George follows the outline in OpenStreetMap, which matches a clearing with pale stones in the satellite picture. The graves in it are invented and carry no names.
+
 The chapel is not mapped as a building. It stands in the clearing at the top of the footpath that OpenStreetMap names after it. The satellite picture shows a small bare patch within about 10 m of that spot but no roof that can be told apart from it, so its exact position and the direction it faces are still estimates.
 
 **Interiors** are invented. They fill the real footprint at its real position, but no floor plan or indoor photograph of a private house was used, and the churches are laid out as Orthodox churches usually are, with the altar screen to the east. The museum's timber sawmill and the refuge's ochre dining room and bunks follow published pictures in general character only.
@@ -148,6 +152,8 @@ The chapel is not mapped as a building. It stands in the clearing at the top of 
 The Aromanian lines are short, common phrases taken from public phrasebooks. Spelling varies between sources and villages, and no native speaker has checked them. Corrections are welcome; they are all in `src/missions.js`.
 
 **Radio music:** Radio Pindos plays dances of Epirus (sta tria, pogonisios, tsamikos, zagorisios, berati and a lament). Radio Voras plays Macedonia and Thrace (syrtos, leventikos, a gaida tune, zonaradikos and baidouska). The rhythms, scales and instruments are the traditional ones. The melodies were written for this game in that style: they are not transcriptions of particular folk songs. The band plays them on short recorded notes of a clarinet, violin, lute (a guitar), trumpet, tuba and cello.
+
+The way the clarinet plays was measured on old recordings: *Skaros* by Kitsos Harisiadis, *Mirologi*, *Beratis*, *Tsamiko* and *Skaros* by unknown players (in [Albania and Epirus at 78 RPM](https://archive.org/details/10.-vocal-group-from-epirus-1)) and a *Himariotikos* by [Adonis Sakellariou](https://archive.org/details/AdonisSakellariouOGrivasTsamikoCa1946). Note lengths, slides, dips, flutters, vibrato and the strummed lute follow those measurements. The melodies are new and no recording is part of the game.
 
 ## Data sources
 
@@ -201,6 +207,7 @@ python3 tools/bake.py <vectors_dir> <rasters_dir> data
 - `src/past.js`: the village as it might have looked in 1943, and after the fire
 - `src/guns.js`: weapons, armed opponents, bears at night
 - `src/drone.js`, `src/huts.js`, `src/refuge.js`: houses corrected from the drone film; huts and barns; the refuge
+- `src/graves.js`: the graveyard behind St George
 - `src/sampler.js`, `src/speech.js`: instrument samples for the radio; spoken lines
 - `src/touch.js`: touch controls
 - `src/ui.js`, `src/audio.js`, `src/main.js`: interface, synthesised sound and radio, start-up and input

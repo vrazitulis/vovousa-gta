@@ -14,4 +14,7 @@ if((name==='say'||name==='ask')&&a.length>1){const w=lits(a[0],f,n.start);const 
 // replies chosen by speaker ({ papa: '…', sia: '…' }[c]), what armed men shout, what the travelling sellers cry and say
 for(const f in mods)W.simple(mods[f].a,{Property(n){const k=n.key.name||n.key.value;if(n.value.type==='FunctionExpression'||n.value.type==='ArrowFunctionExpression')return;const L=['shout','hi','call','cry'].includes(k)?'m':k;if(k==='hi'||L==='m'||/^missions/.test(f))for(const t of lits(n.value,f,n.start,3))out.push({k:L==='m'?'prop':'key',who:L,t,f,l:n.loc.start.line})}});
 {const n=near(mods['missions_d.js'].D.get('CRY'),1e9);if(n)for(const t of lits(n.init,'missions_d.js',1e9))if(/[α-ω]/.test(t))out.push({k:'prop',who:'m',t,f:'missions_d.js',l:0})}
+// what people say in their own homes, in both centuries: tables keyed by look, or rows of [look, place, greetings, talk]
+{const f='homelife.js',SEX={yiayia:'f',woman:'f',old:'m',man:'m',priest:'m',tourist:'m'},add=(w,x)=>{for(const t of lits(x,f,1e9))if(t.length>3)out.push({k:'say',who:w,t,f,l:0})};
+for(const n0 of ['HI','HI43','TALK','TALK43','NIGHT','NIGHT43','CAST','CAST43']){const n=near(mods[f].D.get(n0),1e9);if(!n)continue;if(n.init.type==='ArrayExpression'){add('m',n.init);add('f',n.init);continue}for(const p of n.init.properties){const k=p.key.name||p.key.value;if(SEX[k]){add(SEX[k],p.value);continue}for(const r of p.value.elements||[]){const w=SEX[(r.elements[0]||{}).value]||'m';for(const e of r.elements.slice(2))add(w,e)}}}}
 process.stdout.write(JSON.stringify(out));

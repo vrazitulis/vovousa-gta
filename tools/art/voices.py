@@ -4,6 +4,7 @@
   node tools/art/lines.cjs > lines.json          # harvest the lines (needs acorn and acorn-walk)
   python tools/art/voices.py lines.json cast.json VOICES_DIR CACHE_DIR [worker/of]
   ONLY=kutte,motte python tools/art/voices.py … 0/1   # re-voice some speakers, then the same with 0/0 to add them as an extra pack
+  ONLY=new …                                          # the same for every line that has no voice yet
 
 Voices: en_US-libritts_r-medium (LibriTTS-R, CC BY 4.0) for the villagers, el_GR-rapunzelina-medium (CC0) for lines in
 Greek and Aromanian, de_DE-thorsten-medium (CC0) for the soldiers. Single Greek and Aromanian words keep their own pronunciation: espeak-ng spells them out in phonemes, which are mapped
@@ -118,6 +119,8 @@ def mp3(x):
     p = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', '%dk' % KBPS, '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], input=x.astype('<f4').tobytes(), capture_output=True); return p.stdout
 if __name__ == '__main__':
     os.makedirs(CACHE, exist_ok=True); only = set(filter(None, os.environ.get('ONLY', '').split(','))); L = [q for q in todo.items() if not only or q[1][0] in only]
+    if 'new' in only: have = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'voice', 'index.json'))); L = [q for q in todo.items() if fnv(q[0]) not in have]  # only what has no voice yet
+    if 'list' in only: print(len(L), *[q[0] for q in L], sep='\n'); sys.exit()
     if OF > 0:
         for n, (key, (w, c, f)) in enumerate(L):
             fn = os.path.join(CACHE, fnv(key) + '.mp3')
