@@ -1,6 +1,6 @@
 // Winter in the village: a fir on the square with coloured bulbs, and the festival lights every evening.
 import { THREE, MB, VMAT, TAU } from './util.js';
-import { W, HW, sky, heightAt, normalAt, waterAt, addCircle } from './world.js';
+import { W, sky, surfAt, heightAt, normalAt, waterAt, addCircle } from './world.js';
 import { winter } from './gfx.js';
 import { G, P } from './game.js';
 import { props } from './village.js';
@@ -18,9 +18,9 @@ packs.pop.push(({ scene }) => {
 });
 // Footprints: the last 160, pressed into whatever snow the player walks over. None on asphalt, paving, floors and bridges.
 const PN = 160, m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), nr = new THREE.Vector3(), pt = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), qy = new THREE.Quaternion(); let prints = null, pi = 0, lx = 0, lz = 0, side = 1;
-const paved = (x, z) => { for (const r of W.j.roads) { if (r.c === 'path' || r.c === 'track') continue; const w = (HW[r.c] || 1.7) + .2, p = r.p; for (let i = 1; i < p.length; i++) { const ax = p[i - 1][0], az = p[i - 1][1], dx = p[i][0] - ax, dz = p[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < w) return true; } } return false; };
+const snowy = (x, z) => { const k = surfAt(x, z); return k === 0 || k === 3; };
 function press() {
-  if (P.veh || P.swim || W.room || Math.hypot(P.x - lx, P.z - lz) < .66) return; const yaw = Math.atan2(P.x - lx, P.z - lz), far = Math.hypot(P.x - lx, P.z - lz) > 3; lx = P.x; lz = P.z; if (far) return; side = -side; const x = P.x + Math.cos(yaw) * .11 * side, z = P.z - Math.sin(yaw) * .11 * side, y = heightAt(x, z); if (Math.abs(P.y - y) > .12 || waterAt(x, z) > y || paved(x, z)) return; normalAt(x, z, nr, .3); if (nr.y < .8) return;
+  if (P.veh || P.swim || W.room || Math.hypot(P.x - lx, P.z - lz) < .66) return; const yaw = Math.atan2(P.x - lx, P.z - lz), far = Math.hypot(P.x - lx, P.z - lz) > 3; lx = P.x; lz = P.z; if (far) return; side = -side; const x = P.x + Math.cos(yaw) * .11 * side, z = P.z - Math.sin(yaw) * .11 * side, y = heightAt(x, z); if (Math.abs(P.y - y) > .12 || waterAt(x, z) > y || !snowy(x, z)) return; normalAt(x, z, nr, .3); if (nr.y < .8) return;
   if (!prints) { const g = new THREE.CircleGeometry(.5, 10).rotateX(-Math.PI / 2).scale(.13, 1, .31); prints = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#5a6c8a', transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), PN); prints.count = 0; prints.frustumCulled = false; sky.scene.add(prints); }
   m4.compose(pt.set(x, y + .015, z), q4.setFromUnitVectors(up, nr).multiply(qy.setFromAxisAngle(up, yaw)), one); prints.setMatrixAt(pi, m4); prints.instanceMatrix.needsUpdate = true; pi = (pi + 1) % PN; prints.count = Math.max(prints.count, pi || PN);
 }
