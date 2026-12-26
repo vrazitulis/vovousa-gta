@@ -234,12 +234,12 @@ vec2 slopeN(vec2 p,float k){float e=.006;float a=texture2D(nz,p).r;return vec2(a
 vec3 skyR(vec3 r){float h=clamp(r.y,0.,1.);vec3 c=mix(uHor,uTop,pow(h,.5));float t=texture2D(nz,vW.xz*.004+r.xz*.05).r*.16;return mix(uWood,c,smoothstep(.16+t,.40+t,h));}
 void main(){ float t=uTime; vec2 f=vec2(vUv.x*3.2,vUv.y); float e=1.-abs(vUv.x*2.-1.),d=distance(cameraPosition,vW),sp=.7+1.6*vS;
  vec2 s=slopeN(vec2(f.x*.13,f.y*.030-t*.05*sp),3.2)+slopeN(vec2(f.x*.31+.3,f.y*.075-t*.13*sp),1.7)+slopeN(vW.xz*.21+vec2(t*.05,-t*.04),.8); s*=mix(1.,.3,smoothstep(12.,160.,d))*(.34+1.9*vS);
- vec3 n=normalize(vec3(s.x,1.,s.y)),V=normalize(cameraPosition-vW); float nv=max(dot(n,V),0.),fr=.02+.98*pow(1.-nv,5.); vec3 R=reflect(-V,n);R.y=abs(R.y); vec3 rf=skyR(R);
+ vec3 n=normalize(vec3(s.x,1.,s.y)),V=normalize(cameraPosition-vW); float nv=clamp(dot(n,V),0.,1.),fr=.02+.98*pow(1.-nv,5.); vec3 R=reflect(-V,n);R.y=abs(R.y); vec3 rf=skyR(R);
  if(uSSR>.5&&d<160.){ float L=.4;vec3 p=vW;float hit=0.;vec3 hc=vec3(0.); for(int i=0;i<22;i++){p=vW+R*L;vec4 c=uVP*vec4(p,1.);vec2 q=c.xy/c.w*.5+.5;if(c.w<0.||q.x<0.||q.x>1.||q.y>1.||q.y<0.)break;vec4 h=texture2D(uH,q);float dz=c.w-h.a;if(dz>0.&&dz<L*.22+.6){hc=h.rgb;vec2 b=smoothstep(vec2(0.),vec2(.12),q)*smoothstep(vec2(1.),vec2(.88),q);hit=b.x*b.y;break;}L*=1.27;} rf=mix(rf,hc,hit); }
  float dep=(.25+1.35*(1.-pow(abs(vUv.x*2.-1.),2.)))*mix(1.,.16,uSh),path=dep/max(V.y,.22); vec3 lt=uSunC*(.25+.75*max(uSun.y,0.))+uHor*.35; vec3 body=vec3(.045,.115,.092)*lt; float ab=1.-exp(-path*.42);
  vec3 col=mix(body,rf,fr); vec3 Hf=normalize(V+uSun); vec2 s2=s*1.6+slopeN(vW.xz*.9+vec2(t*.11,-t*.09),1.5)+slopeN(vW.zx*2.3-vec2(t*.17,t*.05),1.); float gl=pow(max(dot(normalize(vec3(s2.x,1.,s2.y)),Hf),0.),1100.); col+=uSunC*min(gl*(.6+16.*fr),2.6)*smoothstep(.0,.10,uSun.y);
  float fo=texture2D(nz,vec2(f.x*.35,f.y*.09-t*.16*sp)).r*.62+texture2D(nz,vec2(f.x*.9,f.y*.27-t*.3*sp)).g*.42; float foam=smoothstep(.66,.86,fo+vS*.62+(1.-smoothstep(0.,.10,e))*.10); col=mix(col,(uSunC*.55+uHor*.5)*.8,foam*clamp(.25+vS*1.2,0.,.92));
- float al=max(max(ab,fr),foam*.9)*smoothstep(0.,.07,e+.02); vec3 dir=-V; float fa=hazeAmt(d,dir.y,cameraPosition.y,uD); gl_FragColor=vec4(mix(col,uFog,fa),al);
+ float al=max(max(ab,fr),foam*.9)*smoothstep(0.,.07,e+.02); vec3 dir=-V; float fa=hazeAmt(d,dir.y,cameraPosition.y,uD); gl_FragColor=vec4(mix(col,uFog,fa),al);gl_FragColor=mix(vec4(0.),min(gl_FragColor,vec4(vec3(900.),1.)),greaterThan(gl_FragColor,vec4(0.)));
 }`;
 export function buildWater(scene) {
   const V = c => ({ value: new THREE.Color(c) }), U = W.wu = { uSh: { value: 0 }, nz: { value: W.noise }, uH: { value: W.noise }, uSSR: { value: 0 }, uVP: { value: post.prevVP }, uTime: W.uniforms.uTime, uD: { value: .0002 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: V('#fff'), uTop: V('#58a'), uHor: V('#abc'), uFog: V('#abc'), uWood: V('#243018') };
@@ -291,7 +291,7 @@ void main(){vec3 v=normalize(d);float h=max(v.y,0.),s=max(dot(v,sun),0.);vec3 c=
   if(n>.003){vec2 l=normalize(sun.xz+1e-4)*.012*(1.2-sun.y);float t1=smoothstep(cover,cover+.24,cl(p+l)),t2=smoothstep(cover,cover+.3,cl(p+l*2.4));float li=exp(-(t1*1.15+t2*.9+n*.35));vec3 lit=sunC*(.62*li+.6*pow(s,9.)*exp(-n*3.2))+mix(hor,top,.35)*(.62+.3*(1.-n));c=mix(c,lit*mix(1.,.5,night),n*fd*(.95-.25*(1.-smoothstep(.05,.3,v.y))));}
   float ci=texture2D(nz,vec2(p.x*.9+p.y*.35,p.y*2.6)*.6+.2).g*texture2D(nz,p*.7+.5).r;c+=(sunC*.10+hor*.12)*smoothstep(.27,.52,ci)*fd*(1.-n)*(1.-night*.8);
   vec2 g=floor(p*1500.);float r=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);vec2 o=fract(p*1500.)-.5;c+=night*(1.-n)*step(.990,r)*smoothstep(.5,.0,length(o))*(.06+.7*pow(fract(r*77.),3.))*fd;}
- c+=disc*sunC*smoothstep(.99985,.99993,s)*60.*(1.-night);c=mix(c,hor,smoothstep(.03,-.02,v.y));gl_FragColor=vec4(c,1.);}`;
+ c+=disc*sunC*smoothstep(.99985,.99993,s)*60.*(1.-night);c=mix(c,hor,smoothstep(.03,-.02,v.y));gl_FragColor=vec4(c,1.);gl_FragColor=mix(vec4(0.),min(gl_FragColor,vec4(vec3(900.),1.)),greaterThan(gl_FragColor,vec4(0.)));}`;
 export function buildSky(scene) {
   const V = () => ({ value: new THREE.Color() }), U = { sun: { value: new THREE.Vector3(0, 1, 0) }, top: V(), hor: V(), glow: V(), sunC: V(), night: { value: 0 }, disc: { value: 1 }, cover: { value: .56 }, uTime: W.uniforms.uTime, nz: { value: W.noise } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(20000, 32, 20), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}', fragmentShader: SKYF })); dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome);

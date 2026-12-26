@@ -29,7 +29,7 @@ float fs=max(dot(fV,directionalLights[0].direction),0.);fC+=directionalLights[0]
 #endif
 gl_FragColor.rgb=mix(gl_FragColor.rgb,fC,fa);}
 #endif
-{vec3 g=gl_FragColor.rgb;gl_FragColor.rgb=mix(vec3(0.),min(g,vec3(900.)),greaterThan(g,vec3(0.)));}`; // one infinite or undefined pixel would become a black square in the glow
+{vec4 g=gl_FragColor;gl_FragColor=mix(vec4(0.),min(g,vec4(vec3(900.),1.)),greaterThan(g,vec4(0.)));}`; // one infinite or undefined pixel would become a black square in the glow
 C.color_fragment = C.color_fragment.replace(/\*= vColor/g, '*= max(vColor,0.)'); // at the rim of a triangle colours run beyond those of its corners
 
 // ---------- textures ----------
