@@ -10,4 +10,6 @@ import './fish.js';
 import './lamps.js';
 import './dog.js';
 import './sit.js';
+import './ktel.js';
+import './glendi.js';
 import './missions_e.js';

@@ -43,7 +43,7 @@ Code that has its own state to keep registers it: `persist.name = { get: () => j
 
 ### Voices
 
-About 1,900 lines are spoken: the dialogue, what people call out in the street, the sellers' loudspeakers and the presenters on the radio. Each character has a voice of their own, a blend of several voices of [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), an open text-to-speech model. The lines were made beforehand (`tools/art/lines.cjs` collects them, `tools/art/voices.py` speaks them) and are loaded in small packs when needed, so no text is sent anywhere. Lines that change with the situation (names, prices) are mumbled instead. The pause menu turns the voices down or off. Greek and Aromanian words inside English sentences are pronounced by rule and are not always right.
+About 2,100 lines are spoken: the dialogue, what people call out in the street, the sellers' loudspeakers and the presenters on the radio. Each character has a voice of their own, a blend of several voices of [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), an open text-to-speech model. The lines were made beforehand (`tools/art/lines.cjs` collects them, `tools/art/voices.py` speaks them) and are loaded in small packs when needed, so no text is sent anywhere. Lines that change with the situation (names, prices) are mumbled instead. The pause menu turns the voices down or off. Greek and Aromanian words inside English sentences are pronounced by rule and are not always right.
 
 ### Life in the village
 
@@ -55,6 +55,8 @@ About 1,900 lines are spoken: the dialogue, what people call out in the street, 
 - **A dog:** share your cheese pie with the stray near the square and he is yours. He runs along, rides on the pickup, smells bears and finds mushrooms.
 - **Fishing:** four places on the river, marked Ψ on the map. Strike when it bites, and don't reel in while it pulls.
 - **Sitting down:** any free chair on the square. Drink a coffee, listen to the table, or let the hours pass until evening, night or morning.
+- **Dancing:** on many evenings Barba-Thymios plays the clarinet on the square and a circle forms. There is a gap in it for you.
+- **Bus stops:** five of them on the main road, marked B on the map. €2 to any other stop, when the bus comes.
 - **Street lamps** light the lanes at night.
 - **Finished missions** can be played again from the job list for a fifth of the pay.
 - **Wardrobe** (pause menu): clothes that missions earn you. **Take a photo** (pause menu) stops time and lets you walk round with the camera.
