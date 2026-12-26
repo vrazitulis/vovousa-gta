@@ -10,9 +10,18 @@ C.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vFogP;\n#endif';
 C.fog_vertex = '#ifdef USE_FOG\nvFogP=mvPosition.xyz;\n#endif';
 C.fog_pars_fragment = '#ifdef USE_FOG\nuniform vec3 fogColor;varying vec3 vFogP;uniform float fogDensity;\n#endif';
 C.fog_fragment = '';
+// Rain-wet surfaces are darker and shinier, most of all where they face the sky. See weather.js for where the number comes from.
+C.lights_physical_fragment = `#ifdef USE_FOG
+{float wX=floor(fogDensity)*.0625;if(wX>0.){float uX=smoothstep(.15,.85,dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz));diffuseColor.rgb*=1.-wX*(.16+.24*uX);roughnessFactor=mix(roughnessFactor,roughnessFactor*.38+.06,wX*(.25+.75*uX));
+#ifndef FLAT_SHADED
+if(wX>.35&&uX>.8){vec2 pW=((vec4(vFogP,0.)*viewMatrix).xyz+cameraPosition).xz;float pN=sin(pW.x*.83+sin(pW.y*.61)*1.7)*sin(pW.y*.74+sin(pW.x*.47)*1.9)+.28*sin(pW.x*2.9+pW.y*1.7)*sin(pW.y*3.3-pW.x*1.1),pP=smoothstep(.66,.80,pN)*smoothstep(.35,.8,wX)*smoothstep(.93,.985,dot(normalize(vNormal),(viewMatrix*vec4(0.,1.,0.,0.)).xyz));normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,pP*.96));roughnessFactor=mix(roughnessFactor,.05,pP);diffuseColor.rgb*=1.-.35*pP;}
+#endif
+}}
+#endif
+` + C.lights_physical_fragment;
 export const HAZE = /* glsl */`float hazeAmt(float d,float up,float y,float k){float h=1./420.,q=up*h*d,i=d*exp(-max(y-960.,-40.)*h)*(abs(q)>1e-3?(1.-exp(-q))/q:1.);return 1.-exp(-i*k);}`;
 C.tonemapping_fragment = `#ifdef USE_FOG
-{float fD=length(vFogP);vec3 fV=vFogP/fD;float h=1./420.,q=dot(fV,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)*h*fD,fi=fD*exp(-max(cameraPosition.y-960.,-40.)*h)*(abs(q)>1e-3?(1.-exp(-q))/q:1.),fa=1.-exp(-fi*fogDensity);vec3 fC=fogColor;
+{float fD=length(vFogP);vec3 fV=vFogP/fD;float h=1./420.,q=dot(fV,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)*h*fD,fi=fD*exp(-max(cameraPosition.y-960.,-40.)*h)*(abs(q)>1e-3?(1.-exp(-q))/q:1.),fa=1.-exp(-fi*fract(fogDensity));vec3 fC=fogColor;
 #if NUM_DIR_LIGHTS>0
 #if defined(STANDARD)||defined(LAMBERT)
 float fs=max(dot(fV,directionalLights[0].direction),0.);fC+=directionalLights[0].color*(.035*pow(fs,5.)+.07*pow(fs,32.));

@@ -28,7 +28,7 @@ export async function loadWorld(prog) {
     b.b = [b.a[0] + ux * 38.5, b.a[1] + uz * 38.5]; b.yb = heightAt(...b.b) + .05; }
   W.H = H; stampWater(); { // the pebble bank that runs under the arch of the 1748 bridge, as the drone film shows it
     const L = [[5.2, 12.4, 1.2], [4.2, 6.9, 1.4], [-1.3, -1.2, 1.9], [-7.4, -6.3, 2.8], [-13.4, -12.3, 3.2], [-19.5, -18.4, 3], [-24, -23, 1.6]]; for (let j = Math.floor((-30 - B.z0) / C); B.z0 + j * C < 18; j++) for (let i = Math.floor((-32 - B.x0) / C); B.x0 + i * C < 12; i++) { const x = B.x0 + i * C, z = B.z0 + j * C, y = waterAt(x, z); if (y < 0) continue; let k = 0; for (let n = 0; n < L.length - 1; n++) { const [ax, az, aw] = L[n], [bx, bz, bw] = L[n + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); k = Math.max(k, clamp((aw + (bw - aw) * t + 1.6 - Math.hypot(x - ax - dx * t, z - az - dz * t)) / 1.6, 0, 1)); } const q = j * N + i; if (k > 0) H[q] = Math.max(H[q], H[q] + (y + .5 - H[q]) * k); } }
-  levelRoads(); stampRoads(); buildGraph();
+  levelRoads(); bankSquare(); stampRoads(); buildGraph();
 }
 export function heightAt(x, z) {
   if (W.room && W.room.has(x, z)) return W.room.y; // the floor of the building the player is in (rooms.js)
@@ -70,6 +70,16 @@ function levelRoads() {
     for (const [q, [d, y, hw]] of bed) { if (fix[q]) continue; const x = B.x0 + q % N * C, z = B.z0 + (q / N | 0) * C; if (kept(x, z) || pads.some(p => x > p[0] && x < p[2] && z > p[1] && z < p[3])) continue; const k = 1 - clamp((d - hw - 1.3) / 3.3, 0, 1), f = k * k * (3 - 2 * k); H[q] += (y - H[q]) * f; }
     for (const [q, [d, , hw]] of bed) if (d <= hw + 1.3) fix[q] = 1;
   }
+}
+/** The bank between the road and the paving of the square: an even slope that meets the slab in a straight line, instead of whatever the 2 m grid makes of a step. */
+function bankSquare() {
+  const P = W.j.plaza, [a, b, c] = W.j.plazaP, up = (x, z) => a * x + b * z + c, H0 = H.slice(), i4 = P.findIndex(p => p[0] === 42.27), E = i4 < 0 ? [] : [0, 1, 2, 3].map(k => [P[(i4 + k) % P.length], P[(i4 + k + 1) % P.length]]);
+  const old = (x, z) => { const u = (x - B.x0) / C, v = (z - B.z0) / C, i = u | 0, j = v | 0, k = j * N + i, p = u - i, q = v - j; return (H0[k] * (1 - p) + H0[k + 1] * p) * (1 - q) + (H0[k + N] * (1 - p) + H0[k + N + 1] * p) * q; };
+  /** Where the bank starts at this point of the edge: [metres inside the outline, slope], or null where the ground falls away. */
+  const foot = W.squareBank = (A, B, s) => { const l = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / l, uz = (B[1] - A[1]) / l, nx = -uz, nz = ux; let h = 0; for (let k = -2; k <= 2; k++) { const t = clamp(s + k, 0, l), x = A[0] + ux * t + nx * 2.9, z = A[1] + uz * t + nz * 2.9; h += (old(x, z) - up(x, z)) / 5; } if (h < -.4) return null; const d = clamp((h - .35) * 1.3, 0, 1.3); return [d, clamp(h / (2.6 + d * .3), .06, .62)]; };
+  for (let j = Math.floor((-18 - B.z0) / C); B.z0 + j * C < 32; j++) for (let i = Math.floor((16 - B.x0) / C); B.x0 + i * C < 68; i++) { const x = B.x0 + i * C, z = B.z0 + j * C; let bd = 9, e = null, s = 0, l = 0;
+    for (const [A, Z] of E) { const L = Math.hypot(Z[0] - A[0], Z[1] - A[1]), t = clamp(((x - A[0]) * (Z[0] - A[0]) + (z - A[1]) * (Z[1] - A[1])) / L, 0, L), d = Math.hypot(x - A[0] - (Z[0] - A[0]) * t / L, z - A[1] - (Z[1] - A[1]) * t / L); if (d < bd) { bd = d; e = [A, Z]; s = t; l = L; } }
+    if (!e) continue; const ins = inPoly(P, x, z), f = foot(e[0], e[1], s); if (!f || !ins && (s === 0 && e === E[0] || s === l && e === E[3])) continue; const t = (ins ? -bd : bd) + f[0]; if (Math.abs(t) > 2.9) continue; const y = up(x, z) - .01 + f[1] * t, q = j * N + i; H[q] = t > 2 ? Math.min(H[q], y) : y; }
 }
 function stampRoads() {
   surf = new Uint8Array(N * N); const T = c => W.past && c !== 'residential' && c !== 'pedestrian' ? 3 : c === 'secondary' || c === 'unclassified' ? 1 : c === 'residential' || c === 'service' || c === 'pedestrian' ? 2 : 3;
@@ -166,8 +176,8 @@ function terrainMat() {
       lay(wA,wN,wR,gr,4.,.30,.72,vec3(.92)*(.8+.35*n1.g)); lay(wA,wN,wR,td,5.,.33,.96,mix(vec3(.78,.70,.60),vec3(.70,.68,.64),edge)*(.82+.3*n1.r)); lay(wA,wN,wR,cb,6.,.46,.80,vec3(.92,.90,.86)*(.8+.3*n1.r)); float vl=1.-smoothstep(330.,520.,length(vW.xz-vec2(20.,-20.))); lay(wA,wN,wR,as,7.,.40,.86,mix(vec3(1.2),vec3(2.35,2.28,2.08),vl)*(.82+.4*n1.g));
       wA.rgb/=max(wA.a,1e-4); wN/=max(wA.a,1e-4); tR=wR/max(wA.a,1e-4); vec3 col=wA.rgb;
       float ln=smoothstep(.10,.065,abs(da+.34))*as*smoothstep(.30,.42,n2.g+n1.r*.35-.1); col=mix(col,vec3(.62,.61,.57),ln*.75*(1.-vl));
-      float wet=smoothstep(1.5,-.4,dw)*(1.-as)*(1.-cb); col*=1.-.48*wet; tR=mix(tR,.28,wet*.8); col=mix(col,col*vec3(.55,.72,.62),smoothstep(.3,-2.5,dw));
-      float shade=mix(1.,mix(.92,.5,smoothstep(50.,260.,cD)),smoothstep(.25,.8,forest)*(1.-as*.5)); col*=shade; col=mix(col,col*vec3(.7,.95,.55),smoothstep(120.,500.,cD)*fw);
+      float wet=smoothstep(1.5,-.4,dw)*(1.-as)*(1.-cb); col*=1.-.48*wet; tR=mix(tR,.45,wet*.8); col=mix(col,col*vec3(.55,.72,.62),smoothstep(.3,-2.5,dw));
+      float shade=mix(1.,mix(.92,.5,smoothstep(50.,260.,cD)),smoothstep(.25,.8,forest)*(1.-as*.5)); col*=shade; col=mix(col,S*vec3(.95,1.,.9),smoothstep(35.,170.,cD)*fw*.85);
       float cs=texture2D(nz,vW.xz*.00055+uTime*vec2(.0011,.0004)).r; float cloud=smoothstep(.60,.50,cs); col*=.62+.38*cloud;
       col=mix(col,vec3(.47,.445,.385)*(.78+.44*n1.g)*(.72+2.*col.g),as*vl); diffuseColor.rgb=col;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=tR;').replace('#include <normal_fragment_maps>', 'vec3 wn=normalize(vN2);wn=normalize(wn+wN*mix(.95,.25,smoothstep(20.,160.,cD)));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);');
   };
@@ -198,7 +208,7 @@ export function updateTerrain(cx, cz, budget = 3) { const q = W.lodScale || 1; l
 
 // ---------- water ----------
 const WV = `attribute vec2 fl;attribute float steep;varying vec2 vUv;varying vec3 vW;varying float vS;void main(){vUv=uv;vS=steep;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`;
-const WF = `uniform sampler2D nz,uH;uniform float uTime,uD,uSSR;uniform vec3 uSun,uSunC,uTop,uHor,uFog,uWood;uniform mat4 uVP;varying vec2 vUv;varying vec3 vW;varying float vS;
+const WF = `uniform sampler2D nz,uH;uniform float uTime,uD,uSSR;uniform vec3 uSun,uSunC,uTop,uHor,uFog,uWood;uniform mat4 uVP;uniform float uSh;varying vec2 vUv;varying vec3 vW;varying float vS;
 ${HAZE}
 vec2 slopeN(vec2 p,float k){float e=.006;float a=texture2D(nz,p).r;return vec2(a-texture2D(nz,p+vec2(e,0.)).r,a-texture2D(nz,p+vec2(0.,e)).r)*k;}
 vec3 skyR(vec3 r){float h=clamp(r.y,0.,1.);vec3 c=mix(uHor,uTop,pow(h,.5));float t=texture2D(nz,vW.xz*.004+r.xz*.05).r*.16;return mix(uWood,c,smoothstep(.16+t,.40+t,h));}
@@ -206,17 +216,17 @@ void main(){ float t=uTime; vec2 f=vec2(vUv.x*3.2,vUv.y); float e=1.-abs(vUv.x*2
  vec2 s=slopeN(vec2(f.x*.13,f.y*.030-t*.05*sp),3.2)+slopeN(vec2(f.x*.31+.3,f.y*.075-t*.13*sp),1.7)+slopeN(vW.xz*.21+vec2(t*.05,-t*.04),.8); s*=mix(1.,.3,smoothstep(12.,160.,d))*(.34+1.9*vS);
  vec3 n=normalize(vec3(s.x,1.,s.y)),V=normalize(cameraPosition-vW); float nv=max(dot(n,V),0.),fr=.02+.98*pow(1.-nv,5.); vec3 R=reflect(-V,n);R.y=abs(R.y); vec3 rf=skyR(R);
  if(uSSR>.5&&d<160.){ float L=.4;vec3 p=vW;float hit=0.;vec3 hc=vec3(0.); for(int i=0;i<22;i++){p=vW+R*L;vec4 c=uVP*vec4(p,1.);vec2 q=c.xy/c.w*.5+.5;if(c.w<0.||q.x<0.||q.x>1.||q.y>1.||q.y<0.)break;vec4 h=texture2D(uH,q);float dz=c.w-h.a;if(dz>0.&&dz<L*.22+.6){hc=h.rgb;vec2 b=smoothstep(vec2(0.),vec2(.12),q)*smoothstep(vec2(1.),vec2(.88),q);hit=b.x*b.y;break;}L*=1.27;} rf=mix(rf,hc,hit); }
- float dep=.25+1.35*(1.-pow(abs(vUv.x*2.-1.),2.)),path=dep/max(V.y,.22); vec3 lt=uSunC*(.25+.75*max(uSun.y,0.))+uHor*.35; vec3 body=vec3(.045,.115,.092)*lt; float ab=1.-exp(-path*.42);
+ float dep=(.25+1.35*(1.-pow(abs(vUv.x*2.-1.),2.)))*mix(1.,.16,uSh),path=dep/max(V.y,.22); vec3 lt=uSunC*(.25+.75*max(uSun.y,0.))+uHor*.35; vec3 body=vec3(.045,.115,.092)*lt; float ab=1.-exp(-path*.42);
  vec3 col=mix(body,rf,fr); vec3 Hf=normalize(V+uSun); float gl=pow(max(dot(n,Hf),0.),900.); col+=uSunC*gl*14.;
  float fo=texture2D(nz,vec2(f.x*.35,f.y*.09-t*.16*sp)).r*.62+texture2D(nz,vec2(f.x*.9,f.y*.27-t*.3*sp)).g*.42; float foam=smoothstep(.66,.86,fo+vS*.62+(1.-smoothstep(0.,.10,e))*.10); col=mix(col,(uSunC*.55+uHor*.5)*.8,foam*clamp(.25+vS*1.2,0.,.92));
  float al=max(max(ab,fr),foam*.9)*smoothstep(0.,.07,e+.02); vec3 dir=-V; float fa=hazeAmt(d,dir.y,cameraPosition.y,uD); gl_FragColor=vec4(mix(col,uFog,fa),al);
 }`;
 export function buildWater(scene) {
-  const V = c => ({ value: new THREE.Color(c) }), U = W.wu = { nz: { value: W.noise }, uH: { value: W.noise }, uSSR: { value: 0 }, uVP: { value: post.prevVP }, uTime: W.uniforms.uTime, uD: { value: .0002 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: V('#fff'), uTop: V('#58a'), uHor: V('#abc'), uFog: V('#abc'), uWood: V('#243018') };
-  const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: WV, fragmentShader: WF, transparent: true, depthWrite: false });
-  const ribbon = (p, y, w, lift = 0) => { const P = [], T = [], S = [], I = [], X = 6; let s = 0; for (let k = 0; k < p.length; k++) { const a = p[Math.max(0, k - 1)], b = p[Math.min(p.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, hw = (w.length ? w[k] + 1.6 : w); if (k) s += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]);
-      const st = clamp((y[Math.max(0, k - 1)] - y[Math.min(p.length - 1, k + 1)]) / l * (w.length ? 7 : 1.2) - .15, 0, w.length ? 1 : .24); for (let i = 0; i <= X; i++) { const u = i / X, q = (u * 2 - 1) * hw; P.push(p[k][0] + nx * q, y[k] + lift, p[k][1] + nz * q); T.push(u, s); S.push(st); } if (k) for (let i = 0; i < X; i++) { const c = k * (X + 1) + i, d = c - X - 1; I.push(d, c, d + 1, d + 1, c, c + 1); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setAttribute('steep', new THREE.Float32BufferAttribute(S, 1)); g.setIndex(I); const m = new THREE.Mesh(g, mat); mat.side = THREE.DoubleSide; m.renderOrder = 2; scene.add(m); };
+  const V = c => ({ value: new THREE.Color(c) }), U = W.wu = { uSh: { value: 0 }, nz: { value: W.noise }, uH: { value: W.noise }, uSSR: { value: 0 }, uVP: { value: post.prevVP }, uTime: W.uniforms.uTime, uD: { value: .0002 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: V('#fff'), uTop: V('#58a'), uHor: V('#abc'), uFog: V('#abc'), uWood: V('#243018') };
+  const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: WV, fragmentShader: WF, transparent: true, depthWrite: false }), brook = new THREE.ShaderMaterial({ uniforms: { ...U, uSh: { value: 1 } }, vertexShader: WV, fragmentShader: WF, transparent: true, depthWrite: false, side: THREE.DoubleSide }); /* shallow and clear: the stones show through */
+  const ribbon = (p, y, w, lift = 0) => { const P = [], T = [], S = [], I = [], X = 6; let s = 0; for (let k = 0; k < p.length; k++) { const a = p[Math.max(0, k - 1)], b = p[Math.min(p.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, hw = (w.length ? w[k] + 1.6 : w * (.62 + .55 * hash2(k, 5))), sh = w.length ? 0 : (hash2(k, 6) - .5) * w * .5; if (k) s += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]);
+      const st = clamp((y[Math.max(0, k - 1)] - y[Math.min(p.length - 1, k + 1)]) / l * (w.length ? 7 : 1.2) - .15, 0, w.length ? 1 : .24); for (let i = 0; i <= X; i++) { const u = i / X, q = (u * 2 - 1) * hw + sh; P.push(p[k][0] + nx * q, y[k] + lift, p[k][1] + nz * q); T.push(u, s); S.push(st); } if (k) for (let i = 0; i < X; i++) { const c = k * (X + 1) + i, d = c - X - 1; I.push(d, c, d + 1, d + 1, c, c + 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setAttribute('steep', new THREE.Float32BufferAttribute(S, 1)); g.setIndex(I); const m = new THREE.Mesh(g, w.length ? mat : brook); mat.side = THREE.DoubleSide; m.renderOrder = 2; scene.add(m); };
   const r = W.j.river; ribbon(r.p, r.y, r.w); for (const s of W.j.streams) ribbon(s.p, s.y.map((y, i) => { const [x, z] = s.p[i]; for (const [a, b] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) if (surfAt(x + a, z + b)) return y - 1.6; /* piped under roads */ if (x < 34 && x > 10 && z > 14 && z < 30) return y; return Math.min(y, heightAt(x, z) + .22); }), s.w * .62 + .5, .02);
   const mb = new MB(); let d = 0, k = 0; const S = [0]; for (let i = 1; i < r.p.length; i++) S.push(S[i - 1] + Math.hypot(r.p[i][0] - r.p[i - 1][0], r.p[i][1] - r.p[i - 1][1]));
   for (const w of r.weirs) { k = S.findIndex(s => s > w); if (k < 1) continue; const a = r.p[k - 1], b = r.p[k + 1], an = Math.atan2(b[0] - a[0], b[1] - a[1]); mb.box('#9a968c', r.w[k] * 2 + 7, 2.2, 1.1, r.p[k][0], r.y[k] - 1.0, r.p[k][1], 0, an, 0); }
@@ -225,16 +235,16 @@ export function buildWater(scene) {
 
 // ---------- bridges ----------
 export function buildBridges(scene, mats) {
-  const st = new MB(), wd = new MB();
+  const st = new MB(), wd = new MB(), rd = new MB();
   for (const b of W.j.bridges) {
     const [ax, az] = b.a, [bx, bz] = b.b, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz, nz = -ux, stone = b.k === 'stone', small = b.k === 'foot', old = stone || small, hw = stone ? 1.4 : small ? 1.15 : (L > 40 ? 4 : 2.5), arch = stone ? 11 : small ? 5.1 : 0, CR = 983.95;
     const top = small ? s => s < 9.5 ? lerp(b.ya + .05, CR, s / 9.5) : s < 24 ? CR + .22 * Math.max(0, Math.cos((s - 17) / 7.5 * Math.PI / 2)) : lerp(CR, b.yb, (s - 24) / (L - 24)) : s => lerp(b.ya, b.yb, s / L) + (stone ? (b.w + 11.35 - lerp(b.ya, b.yb, .5)) * Math.pow(Math.sin(Math.PI * clamp(s / L, 0, 1)), 1.25) : .06);
     W.decks.push({ b, at(x, z) { const s = (x - ax) * ux + (z - az) * uz, t = (x - ax) * nx + (z - az) * nz; return s < 0 || s > L || Math.abs(t) > hw + .15 ? null : top(s); } });
     const pt = (s, t, y) => [ax + ux * s + nx * t, y, az + uz * s + nz * t], n = stone ? 82 : small ? 96 : 8, mid = small ? 17 : L / 2 - (stone ? .5 : 0);
     const bot = s => { const g = Math.min(heightAt(ax + ux * s, az + uz * s), b.w) - 2.5; if (!old) return top(s) - .8; const d = Math.abs(s - mid); return d < arch ? b.w - .6 + (top(mid) - (small ? .62 : 1.05) - b.w + .6) * Math.sqrt(1 - (d / arch) ** 2) : g; };
-    for (let i = 0; i < n; i++) { const s = i / n * L, e = (i + 1) / n * L, T0 = top(s), T1 = top(e), b0 = bot(s + 1e-3), b1 = bot(e - 1e-3), k = 2.4;
+    for (let i = 0; i < n; i++) { const s = i / n * L, e = (i + 1) / n * L, T0 = top(s), T1 = top(e), b0 = bot(s), b1 = bot(e), k = 2.4;
       for (const sd of [1, -1]) { const q = [pt(s, hw * sd, b0), pt(e, hw * sd, b1), pt(e, hw * sd, T1), pt(s, hw * sd, T0)], u = [[s / k, b0 / k], [e / k, b1 / k], [e / k, T1 / k], [s / k, T0 / k]]; if (sd < 0) { q.reverse(); u.reverse(); } st.quad(...q.reverse(), old ? '#cfc8b8' : '#bdbab2', u.reverse()); }
-      st.quad(pt(s, -hw, T0), pt(e, -hw, T1), pt(e, hw, T1), pt(s, hw, T0), old ? '#b9b2a2' : '#8a8984', old ? [[0, s / k], [0, e / k], [hw * 2 / k, e / k], [hw * 2 / k, s / k]] : [[s / k, 0], [e / k, 0], [e / k, hw * 2 / k], [s / k, hw * 2 / k]]); st.quad(pt(s, hw, b0), pt(e, hw, b1), pt(e, -hw, b1), pt(s, -hw, b0), '#8d877b', [[s / k, 0], [e / k, 0], [e / k, 1.5], [s / k, 1.5]]); }
+      if (!old && !W.past) rd.quad(pt(s, -hw, T0), pt(e, -hw, T1), pt(e, hw, T1), pt(s, hw, T0), '#ffffff', [[-hw, s], [-hw, e], [hw, e], [hw, s]]); else st.quad(pt(s, -hw, T0), pt(e, -hw, T1), pt(e, hw, T1), pt(s, hw, T0), old ? '#b9b2a2' : '#8a8984', old ? [[0, s / k], [0, e / k], [hw * 2 / k, e / k], [hw * 2 / k, s / k]] : [[s / k, 0], [e / k, 0], [e / k, hw * 2 / k], [s / k, hw * 2 / k]]); st.quad(pt(s, hw, b0), pt(e, hw, b1), pt(e, -hw, b1), pt(s, -hw, b0), '#8d877b', [[s / k, 0], [e / k, 0], [e / k, 1.5], [s / k, 1.5]]); }
     if (stone) { W.bridge = { b, L, mid, arch, hw, top, bot, pt, an: Math.atan2(ux, uz), ux, uz, nx, nz }; continue; }
     if (small) { // after the photograph: one thin ring of long voussoirs, a flat top edged with rough slabs, no railing
       const an = Math.atan2(ux, uz), ry = top(mid) - .62 - b.w + .6; for (const sd of [1, -1]) { for (let i = 0; i < 34; i++) { const f = (i + .5) / 34 * Math.PI, s = mid - Math.cos(f) * (arch + .2), y = b.w - .6 + Math.sin(f) * (ry + .2), q = pt(s, (hw + .03) * sd, y); st.tbox(i % 3 ? '#c9c1ae' : '#b3aa97', .16, .46, .44, q[0], q[1], q[2], an, 1, Math.atan2(Math.cos(f) * (ry + .2), Math.sin(f) * (arch + .2)) * -1 + 0); }
@@ -244,7 +254,12 @@ export function buildBridges(scene, mats) {
     for (const sd of [1, -1]) { const o = (hw - .12) * sd, drop = s => { const q = pt(s, (hw + .9) * sd, 0); return top(s) - heightAt(q[0], q[2]) > .75; }; let r0 = 0, r1 = L; while (r0 < L / 2 && !drop(r0)) r0 += .5; while (r1 > L / 2 && !drop(r1)) r1 -= .5; /* rail only where there is something to fall off */ for (let s = r0; s <= r1; s += ps) { const p = pt(s, o, top(s)); wd.tbox('#8a6a4a', .11, 1.1, .11, p[0], p[1] + .5, p[2], an, .6); if (s + ps <= r1) { const q = pt(s + ps, o, top(s + ps)), pi = Math.atan2(p[1] - q[1], ps), l = Math.hypot(ps, p[1] - q[1]); for (const h of [.55, 1]) wd.tbox('#9a7a56', .07, .1, l + .06, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + h, (p[2] + q[2]) / 2, an, .6, pi, 0, 1); } }
       for (let i = 0; i < 4; i++) { const s = lerp(r0, r1, i / 4), e = lerp(r0, r1, (i + 1) / 4), p = pt(s, o + .1 * sd, 0), q = pt(e, o + .1 * sd, 0); W.walls.push({ ax: p[0], az: p[2], bx: q[0], bz: q[2], y0: Math.min(top(s), top(e)) - .5, y1: Math.max(top(s), top(e)) + .95 }); } }
   }
-  const m = new THREE.Mesh(st.build(), mats.stone); m.castShadow = m.receiveShadow = true; scene.add(m, wd.mesh(mats.wood)); W.stoneBridge && W.stoneBridge(scene, mats);
+  const m = new THREE.Mesh(st.build(), mats.stone); m.castShadow = m.receiveShadow = true; scene.add(m, wd.mesh(mats.wood));
+  if (rd.p.length) { // the road runs on over its bridges: same asphalt, same white edge lines
+    const am = new THREE.MeshStandardMaterial({ roughness: .86, envMapIntensity: .35 }); am.defines = { ...am.defines, USE_UV: 1 }; am.onBeforeCompile = s => { Object.assign(s.uniforms, { gA: { value: T.ground }, gN: { value: T.groundN }, nz: { value: W.noise } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform sampler2D nz;uniform mediump sampler2DArray gA,gN;').replace('#include <map_fragment>', 'vec4 n1=texture2D(nz,vW.xz*.043),n2=texture2D(nz,mat2(.8,.6,-.6,.8)*vW.xz*.31);diffuseColor.rgb=texture(gA,vec3(vW.xz*.4,7.)).rgb*(.82+.4*n1.g)*mix(1.,.62+.76*texture(gN,vec3(vW.xz*.4,7.)).b,.8)*1.2;if(abs(vUv.x)<3.3)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.61,.57),smoothstep(.10,.065,abs(abs(vUv.x)-2.96))*smoothstep(.30,.42,n2.g+n1.r*.35-.1)*.75);'); };
+    const q = new THREE.Mesh(rd.build(), am); q.receiveShadow = true; scene.add(q); }
+  W.stoneBridge && W.stoneBridge(scene, mats);
 }
 
 // ---------- sky and time ----------
@@ -272,8 +287,9 @@ export function updateSky(dt, focus) {
   const day = t > 5.6 && t < 20.4, ph = day ? (t - 5.6) / 14.8 * Math.PI : ((t > 12 ? t - 20.4 : t + 3.6) / 9.2) * Math.PI; sky.sunDir.set(Math.cos(ph), Math.sin(ph) * .95 + .07, .42).normalize(); U.sun.value.copy(sky.sunDir);
   sky.sun.intensity = lerp(a[4], b[4], f); mx(sky.sun.color, 5); U.sunC.value.copy(sky.sun.color).multiplyScalar(sky.sun.intensity * .55); const am = lerp(a[6], b[6], f); sky.hemi.intensity = am * 2.5; sky.hemi.color.copy(U.top.value).lerp(U.hor.value, .55).lerp(c1.set('#ffffff'), .35); sky.hemi.groundColor.set('#6a6248').lerp(U.hor.value, .18);
   U.top.value.multiplyScalar(1.15); U.hor.value.multiplyScalar(1.12); post.exposure = lerp(a[7], b[7], f); post.sun.copy(sky.sunDir); post.sunC.copy(sky.sun.color).multiplyScalar(sky.sun.intensity * (1 - sky.night) * .5);
+  sky.tint && sky.tint(U, t); // weather.js
   const s = sky.span * 2 / sky.res * 4, fx = Math.round(focus.x / s) * s, fz = Math.round(focus.z / s) * s; sky.sun.target.position.set(fx, focus.y, fz); sky.sun.position.copy(sky.sun.target.position).addScaledVector(sky.sunDir, 350);
-  sky.scene.fog.color.copy(U.hor.value).lerp(U.top.value, .28).multiplyScalar(.82); const w = W.wu; w.uSun.value.copy(sky.sunDir); w.uSunC.value.copy(sky.sun.color).multiplyScalar(sky.sun.intensity / 3); w.uTop.value.copy(U.top.value); w.uHor.value.copy(U.hor.value); w.uWood.value.set('#1f2b16').multiplyScalar(am * .9 + sky.sun.intensity * .12); w.uFog.value.copy(sky.scene.fog.color); w.uD.value = sky.scene.fog.density;
-  if (sky.R && Math.abs(t - envT) > .3) { envT = t; updateEnv(sky.R, sky.scene, U, am * .5 + sky.sun.intensity * .16); }
+  sky.scene.fog.color.copy(U.hor.value).lerp(U.top.value, .28).multiplyScalar(.82); const w = W.wu; w.uSun.value.copy(sky.sunDir); w.uSunC.value.copy(sky.sun.color).multiplyScalar(sky.sun.intensity / 3); w.uTop.value.copy(U.top.value); w.uHor.value.copy(U.hor.value); w.uWood.value.set('#1f2b16').multiplyScalar(am * .9 + sky.sun.intensity * .12); w.uFog.value.copy(sky.scene.fog.color); w.uD.value = sky.scene.fog.density % 1;
+  if (sky.R && (Math.abs(t - envT) > .3 || sky.dirty)) { envT = t; sky.dirty = 0; updateEnv(sky.R, sky.scene, U, am * .5 + sky.sun.intensity * .16); }
 }
 export function initSkyEnv(R) { sky.R = R; initEnv(R, sky.dome); }

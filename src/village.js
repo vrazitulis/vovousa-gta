@@ -88,7 +88,7 @@ export const LOOKS = [];
 export function buildVillage(scene) {
   W.bk = bk; W.face = (A, B, nx, nz) => new Face(A, B, nx, nz, A[0], A[1]);
   const roadDist = (x, z) => { let b = 1e9, q = null; for (const n of W.nodes) { const d = (n.x - x) ** 2 + (n.z - z) ** 2; if (d < b) { b = d; q = n; } } return q; };
-  for (const b of W.j.buildings) {
+  W.raise = list => { for (const b of list) {
     const r = rng(b.s), P = b.p, n = P.length; let cx = 0, cz = 0; for (const p of P) { cx += p[0] / n; cz += p[1] / n; }
     b.cx = cx; b.cz = cz; const L = b.old || LOOKS.find(l => Math.hypot(l.at[0] - cx, l.at[1] - cz) < (l.r || 5)) || {}; if (L.gone) { b.gone = 1; continue; } if (b.k === 'ruin' && !L.k) { b.top = b.y + 2; addPoly(P, b.top); ruin(b, r); continue; } if (L.lv) b.lv = L.lv; if (L.k) { b.k = L.k; b.n = L.n || null; } b.look = L; const custom = b.k === 'church' || b.k === 'chapel' || b.k === 'refuge' || L.build;
     const fh = L.fh || 2.8, hgt = L.h || b.lv * fh + .35 + (b.k === 'church' ? 2.6 : 0), top = b.y + hgt; b.top = top; if (!L.open && !L.own) addPoly(P, top + 1); houses.push(b); if (custom) { (L.build || W.build[b.k])(b, { bk, Face, roof, scene, r }); continue; }
@@ -108,14 +108,16 @@ export function buildVillage(scene) {
       if (bal && L.gab) gb = (m, c) => F.gablet(bs, top, Math.min(bw, L.gab) / 2 + .35, (L.bd || 1.15) + .3, m, c);
       if (near && i === de && l > 4 && r() < .6) for (let k = 0; k < 4; k++) { const s = r() * l; if (Math.abs(s - l / 2) < 1.3) continue; const p = F.at(s, .35, 0); if (surfAt(p[0], p[2]) === 1) continue; pot(bk(cx, cz, '~flat'), p[0], heightAt(p[0], p[2]) - .02, p[2], r, 1.35); }
     }
+    if (L.noroof) continue;
     let rm = L.roof || (b.k === 'museum' ? 'tile' : b.k === 'shed' ? 'metal' : ['paint', r() < .5 ? 'paint' : r() < .5 ? 'slate' : 'tile', 'metal'][b.roof]), rc = L.rc || (rm === 'paint' ? pick(RED, r) : rm === 'metal' ? pick(['#ffffff', '#e8e8ea', '#c9ccd0'], r) : rm === 'tile' ? pick(['#ffffff', '#f2e6dc', '#e4d2c4', '#fff4ea'], r) : '#ffffff'), gable = L.gable ?? (b.k === 'shed' || (rm === 'metal' ? r() < .35 : r() < .1)), wm = wk === 0 ? 'stone' : 'plaster';
     if (b.m && !L.keep) { rm = { p: 'paint', t: 'old', s: 'slab', g: 'zinc', w: 'zinc', f: 'plaster' }[b.m]; rc = tone(b.c, rm); gable = b.f === 'gable'; }   // seen from above beats a guess
     const lean = b.f === 'lean' || b.f === 'flat', ov = L.ov ?? (b.k === 'shed' || b.f === 'flat' ? .35 : .75); for (const q of lean ? b.r : wings(b.r)) if (lean) leanRoof(cx, cz, rm, wm, q, top, ov, b.f === 'flat' ? 0 : b.h, rc, col); else roof(cx, cz, rm, wm, q, top, ov, L.pitch || (rm === 'slate' || rm === 'slab' ? .55 : .47), gable, rc, col);
     if (gb) gb(rm, rc);
     if (L.extra) L.extra(b, { bk, Face, roof, scene, r });
     if (b.k === 'house' && !lean) for (let i = 0; i < (r() < .5 ? 2 : 1); i++) { const q = b.r[0], u = (i ? -.55 : .5) * q[2] + (r() - .5), v = q[3] * (i ? -.4 : .42), X = q[0] + u * Math.cos(q[4]) - v * Math.sin(q[4]), Z = q[1] + u * Math.sin(q[4]) + v * Math.cos(q[4]), y = top + Math.min(q[2], q[3]) * .27; bk(cx, cz, 'stone').tbox('#e4dccb', .72, 1.9, .58, X, y + .75, Z, -q[4]); bk(cx, cz, 'ashlar').tbox('#cfc8b8', .92, .09, .78, X, y + 1.72, Z, -q[4]); for (const [a, c] of [[-.3, -.22], [.3, -.22], [.3, .22], [-.3, .22]]) bk(cx, cz, 'ashlar').tbox('#cfc8b8', .1, .24, .1, X + a * Math.cos(q[4]) - c * Math.sin(q[4]), y + 1.86, Z + a * Math.sin(q[4]) + c * Math.cos(q[4]), -q[4]); bk(cx, cz, 'ashlar').tbox('#bdb6a6', .98, .07, .84, X, y + 2.01, Z, -q[4]); if (!i && r() < .3) b.smoke = [X, y + 2.2, Z]; }
-  }
-  W.flush = () => { for (const { m, mb, f, x, z } of buckets.values()) { const e = new THREE.Mesh(mb.build(), M[m]); e.castShadow = m !== 'glass' && m !== 'lit'; e.receiveShadow = true; if (f) { e.userData = { x, z }; fine.push(e); } else if (m === 'ashlar' || m === 'wood') big.push(e); scene.add(e); } buckets.clear(); };
+  } };
+  W.home = W.past ? null : W.j.buildings.find(b => b.k === 'ruin' && b.s === 113671) || null; W.raise(W.j.buildings.filter(b => b !== W.home)); // the last one is up to home.js
+  W.flush = to => { for (const { m, mb, f, x, z } of buckets.values()) { const e = new THREE.Mesh(mb.build(), M[m]); e.castShadow = m !== 'glass' && m !== 'lit'; e.receiveShadow = true; if (to) { to.add(e); continue; } if (f) { e.userData = { x, z }; fine.push(e); } else if (m === 'ashlar' || m === 'wood') big.push(e); scene.add(e); } buckets.clear(); };
 }
 /** Placeholder massing for landmarks; landmarks.js replaces these with models built from photographs. */
 W.build = {};
