@@ -57,7 +57,7 @@ About 2,100 lines are spoken: the dialogue, what people call out in the street, 
 - **Sitting down:** any free chair on the square. Drink a coffee, listen to the table, or let the hours pass until evening, night or morning.
 - **Dancing:** on many evenings Barba-Thymios plays the clarinet on the square and a circle forms. There is a gap in it for you.
 - **Bus stops:** five of them on the main road, marked B on the map. €2 to any other stop, when the bus comes.
-- **Winter:** *Season* in the pause menu puts the whole valley under snow, showers turn into snowfall, and a fir with lights stands on the square. You leave footprints, and with bare hands you throw snowballs. Most people throw one back. The missions are the same.
+- **Winter:** *Season* in the pause menu puts the whole valley under snow, showers turn into snowfall, and a fir with lights stands on the square. You leave footprints, and with bare hands you throw snowballs. Most people throw one back. Three baking trays (*T* on the map) lie on the hills: sit on one and slide down, up to 600 m, with a record for each hill. The missions are the same.
 - **Street lamps** light the lanes at night.
 - **Finished missions** can be played again from the job list for a fifth of the pay.
 - **Wardrobe** (pause menu): clothes that missions earn you. **Take a photo** (pause menu) stops time and lets you walk round with the camera.
@@ -227,5 +227,6 @@ python3 tools/bake.py <vectors_dir> <rasters_dir> data
 - `src/graves.js`: the graveyard behind St George
 - `src/sampler.js`, `src/speech.js`: instrument samples for the radio; spoken lines
 - `src/touch.js`: touch controls
+- `src/xmas.js`, `src/sled.js`: winter: the fir, footprints, snowballs, sliding on baking trays
 - `src/ui.js`, `src/audio.js`, `src/main.js`: interface, synthesised sound and radio, start-up and input
 - `tests/bots.js`: bots that play each mission. Load it into the page, then run `await bots.run('pita', true)`.
