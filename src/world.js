@@ -172,6 +172,7 @@ function terrainMat() {
       vec2 q=vW.xz-vec2(${B.x0}.,${B.z0}.); vec2 uv=(q*.5+.5)/2048.; vec3 A=texture2D(mA,uv).rgb,Bm=texture2D(mB,uv).rgb; bool inB=all(greaterThan(q,vec2(0.)))&&all(lessThan(q,vec2(4096.)));
       vec4 n0=texture2D(nz,vW.xz*.0045),n1=texture2D(nz,vW.xz*.043),n2=texture2D(nz,mat2(.8,.6,-.6,.8)*vW.xz*.31); float slope=1.-vN2.y;
       float da=(128./255.-A.r)*21.25,dc=(128./255.-A.g)*21.25,dd=(128./255.-Bm.g)*21.25,dw=(128./255.-Bm.r)*31.9,forest=A.b;
+      ${W.j.bridges.filter(b => b.k === 'road').map(b => { const L = Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]), f = v => v.toFixed(3); return `{vec2 bv=vW.xz-vec2(${f(b.a[0])},${f(b.a[1])}),bu=vec2(${f((b.b[0] - b.a[0]) / L)},${f((b.b[1] - b.a[1]) / L)});float bs=dot(bv,bu),bt=abs(bv.x*bu.y-bv.y*bu.x);if(bs>0.&&bs<${f(L)}&&bt<9.){float un=smoothstep(.35,.8,mix(${f(b.ya)},${f(b.yb)},bs/${f(L)})-vW.y)*smoothstep(9.,7.,bt);da+=un*9.;dd+=un*9.;}}`; }).join('\n      ')} // no asphalt on the banks below a bridge deck
       vec3 S=texture2D(sat,q/4096.).rgb; float lum=dot(S,vec3(.3,.6,.1)); float w=n1.r*.9-.45+(n2.g-.5)*.5;
       float dry=smoothstep(.36,.62,lum*1.4+n0.r*.5+n1.g*.25-.12), fw=smoothstep(.34,.72,forest+n1.r*.30-.15+(n2.g-.5)*.2);
       float rk=smoothstep(.36,.5,slope+n1.g*.16-.08+(n2.r-.5)*.06), gr=1.-smoothstep(.6,6.,dw+n1.r*5.-2.5+(n2.r-.5)*2.);
