@@ -13,13 +13,13 @@ import { RP, CAMP } from './refuge.js';
 const { C, say, ask, cut, until, wait, obj, go, near, mark, temp, guard } = kit;
 
 Object.assign(CAST, {
-  jannis: ['Jannis', 'Γιάννης · wood', 96], kutte: ['Kutte', 'Κούτε · tent 3, heavy metal', 88], motte: ['Motte', 'Μότε · tent 3, heavier metal', 206],
+  jannis: ['Jannis', 'Γιάννης · wood', 96], kutte: ['Kutte', 'Κούτε · tent 3, heavy metal grandpa', 88], motte: ['Motte', 'Μότε · tent 3, heavier metal grandma', 206],
 });
 Object.assign(LETTERS, { jannis: 'Γ', kutte: 'K', motte: 'M' });
 Object.assign(TALK, {
   jannis: ['Mm.', 'Wood.', '_(he looks at the mountain. The mountain looks away first.)_', 'Winter comes.', '_(he taps the axe twice. It is not clear if this is a greeting.)_', 'You talk a lot.'],
-  kutte: ['That one on my arm is a *wolf*. The artist said wolf. My mother says *otter*.', 'We drove two thousand kilometres on two motorbikes for *silence*. Then the goats started.', 'People see the tattoos and cross the street. Here nobody crossed. There is only *one* street.', 'I bake. Sourdough. His name is *Lemmy*.'],
-  motte: ['Quiet hours are from ten to seven. I have *laminated* it.', 'The skull is my knee surgery. The roses are my *other* knee surgery.', 'Kutte cries at sunsets. He says it is the *pollen*.', 'Do you have a peg? A proper one. *Steel*. This ground has no respect.'],
+  kutte: ['That one on my arm is a *wolf*. The artist said wolf, in *1979*. Then the arm got older. My granddaughter says *otter*.', 'We drove two thousand kilometres on two motorbikes for *silence*. At home we have *five grandchildren*. Then the goats started.', 'People see the tattoos and cross the street. Here nobody crossed. There is only *one* street.', 'I am sixty-eight. My knees are *older*. They were at *every* concert.', 'I bake. Sourdough. His name is *Lemmy*.'],
+  motte: ['Quiet hours are from ten to seven. I have *laminated* it.', 'The skull is my knee surgery. The roses are my *other* knee surgery.', 'Kutte cries at sunsets. He says it is the *pollen*.', 'Do you have a peg? A proper one. *Steel*. This ground has no respect.', 'Our daughter said: Mama, do something for *old people*. Knit. So I learned to *tattoo*.', 'The grandchildren call me *Oma Motte*. The other campers call me *yes, of course, sorry*.'],
 });
 
 // ---------- 1. three piles ----------
@@ -100,7 +100,7 @@ MISSIONS.push({ id: 'sawmill', who: 'thanasis', n: 'ΛΑΘΡΟΫΛΟΤΟΜΟΙ',
 // ---------- casting: people and animals of the refuge ----------
 packs.pop.push(({ scene, N }) => {
   const j = RP(17.5, 6.5), J = N('jannis', 'man', j[0], j[1], { yaw: -1.2, fixed: 1, over: { model: 'wood', beard: null, fat: 1, bald: 1, hair: '#a9a7a3', axe: 1, top: '#7a2f2a', legs: '#3d4048', shoes: '#3a2c20', cap: null } }); J.home = { x: J.x, z: J.z, yaw: -1.2, st: 'stand', m: null };
-  N('kutte', 'man', CAMP.x + 2.0, CAMP.z + 1.2, { yaw: -2.1, over: { ink: 3, top: '#17171a', model: 'tourist', camera: 0, hat: null, hair: '#2a2622', legs: '#22252c', shoes: '#141414', shades: 1, cap: null, chain: 1 } }); N('motte', 'tourist', CAMP.x - 1.6, CAMP.z + 1.7, { yaw: 2.4, over: { ink: 8, m: 0, model: 'woman2', female: 1, hair: '#b32a4a', top: '#1b1b1f', legs: '#1f2126', shoes: '#141414', camera: 0, shades: 0, glasses: 0, hat: null } });
+  N('kutte', 'man', CAMP.x + 2.0, CAMP.z + 1.2, { yaw: -2.1, over: { ink: 3, calf: 1, top: '#17171a', model: 'opa', camera: 0, hat: null, hair: '#c4c0b8', beard: '#d6d2ca', hunch: .05, legs: '#22252c', shoes: '#141414', shades: 1, cap: null } }); N('motte', 'tourist', CAMP.x - 1.6, CAMP.z + 1.7, { yaw: 2.4, over: { ink: 8, m: 0, model: 'oma', female: 1, hair: '#c9bcc6', hunch: .06, top: '#1b1b1f', legs: '#1f2126', shoes: '#141414', camera: 0, shades: 0, glasses: 0, hat: null } });
   const r = rng(91), put = (k, x, z, n, R, o = {}) => { for (let i = 0; i < n; i++) { const a = r() * TAU, d = Math.sqrt(r()) * R, p = free(x + Math.cos(a) * d, z + Math.sin(a) * d, .6); new Beast(scene, k, p.x, p.z, { keep: 1, ...o }); } }, m = RP(6, -30), g = RP(24, 14), y = RP(16, -4);
   put('cow', m[0], m[1], 3, 13); put('goat', ...RP(-8, -34), 5, 9); put('goose', g[0], g[1], 6, 4.5); put('chicken', y[0], y[1], 8, 5); put('dog', ...RP(13, 3), 1, 2); put('dog', CAMP.x - 5, CAMP.z + 4, 1, 1.5);
 });

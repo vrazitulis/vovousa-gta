@@ -87,7 +87,7 @@ class Poser:
             o+=wa*(((v-s.S[k])@s.R1[k].T+s.S[k])-v)+wf*(((v-s.E[k])@s.R2[k].T+s.E2[k])-v)
         return o
 CELL={'h_ym':(0,0),'h_mm':(1,0),'h_om':(2,0),'h_yf':(3,0),'h_mf':(0,1),'h_of':(1,1),'c01':(2,1),'hero':(3,1),'check':(0,2),'c05':(1,2),'c06':(2,2),'suit':(3,2),'fe':(0,3),'fc':(1,3),'skin':(2,3),'wool':(3,3),'floral':(0,4),
- 'shoes1':(2,8),'shoes3':(3,8),'short02':(2,9),'short04':(3,9),'bob02':(4,8),'ponytail01':(5,8),'fur':(4,9),'misc':(5,9),'fedora':(6,8),'cotton':(6,9),'braid':(7,8)}
+ 'shoes1':(2,8),'shoes3':(3,8),'short02':(2,9),'short04':(3,9),'bob02':(4,8),'ponytail01':(5,8),'fur':(4,9),'misc':(5,9),'fedora':(6,8),'cotton':(6,9),'braid':(7,8),'ink':(7,9)}
 AW,AH=2048,2560
 def rect(c): # x,y,size in px
     x,y=CELL[c]; return (x*256,y*256,256) if y>=8 else (x*512,y*512,512)
@@ -145,6 +145,8 @@ LOOKS={
  'music':dict(b=('male',{'old':.55,'young':.45},0,.2,{'nose/nose-greek-moregreek':1}),head='h_mm',cl=('male_casualsuit01','c01'),shoes=('shoes03','shoes3'),hair='short02',brow='eyebrow002',mous=1,vest=1),
  'wood':dict(b=('male',{'young':.7,'old':.3},.7,.3,{}),head='h_mm',cl=('male_casualsuit03','check'),shoes=('shoes01','shoes1'),hair='short02',brow='eyebrow006',beard=1),
  'president':dict(b=('male',{'old':.7,'young':.3},-.2,.8,{}),head='h_om',cl=('male_elegantsuit01','suit'),shoes=('shoes03','shoes3'),hair='short04',brow='eyebrow002',mous=1),
+ 'opa':dict(b=('male',{'old':1},.1,.45,{'nose/nose-scale-horiz-incr':.5,'head/head-oval':.4}),head='h_om',cl=('male_casualsuit06','c06'),shoes=('shoes02','shoes1'),hair='ponytail01',brow='eyebrow006',beard=1,shorts=1),
+ 'oma':dict(b=('female',{'old':1},-.1,.2,{'nose/nose-greek-moregreek':.3}),head='h_of',cl=('female_casualsuit01','fc'),shoes=('shoes01','shoes1'),hair='bob02',brow='eyebrow009'),
  'kid':dict(b=('male',{'child':.72,'baby':.28},0,0,{}),head='h_yf',cl=('male_casualsuit04','c06'),shoes=('shoes02','shoes1'),hair='short02',hair2='ponytail01',brow='eyebrow009'),
 }
 def cl_faces(j,p,W,hipY):

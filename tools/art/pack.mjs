@@ -1,6 +1,6 @@
 // Simplify the baked villagers to two detail levels and pack them: pack.mjs <raw dir> <out dir> <meshoptimizer dir>
 import fs from 'fs'; const [,, RAW, OUT, MO] = process.argv; const { MeshoptSimplifier: S } = await import(MO + '/index.js'); await S.ready;
-const names = 'hero man man2 old old2 yiayia yiayia2 woman woman2 priest shepherd cop tourist music wood president kid'.split(' '), chunks = [], meta = {}; let off = 0; const push = b => { const p = (4 - off % 4) % 4; if (p) { chunks.push(Buffer.alloc(p)); off += p; } const o = off; chunks.push(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); off += b.byteLength; return o; };
+const names = 'hero man man2 old old2 yiayia yiayia2 woman woman2 priest shepherd cop tourist music wood president kid opa oma'.split(' '), chunks = [], meta = {}; let off = 0; const push = b => { const p = (4 - off % 4) % 4; if (p) { chunks.push(Buffer.alloc(p)); off += p; } const o = off; chunks.push(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); off += b.byteLength; return o; };
 // share of the triangle budget: faces and hands matter most
 const KEEP = { skin: .36, eyes: 1, hair: 1, mous: .28, beard: .28, scarf: .5, hairA: .36, hairB: .26, shoes: .16, top: .27, legs: .17, vest: .32, cape: 1, skirt: 1, apron: 1 };
 for (const n of names) { const d = JSON.parse(fs.readFileSync(`${RAW}/${n}.raw.json`)), P = new Float32Array(d.p), U = new Float32Array(d.u), nv = P.length / 3, W = d.w;

@@ -54,6 +54,41 @@ cloth('c05','male_casualsuit05')
 cloth('c06','male_casualsuit06',flat=True)
 cloth('fe','female_elegantsuit01',flat=True); cloth('fc','female_casualsuit01',flat=True); cloth('suit','male_elegantsuit01',keep=(1,2))
 x,y,s=pp.rect('suit'); g=A[y:y+s,x:x+s,:3]; A[y:y+s,x:x+s,:3]=np.clip(g*2.6,0,1)
+def ink(cell='ink',k=8):
+    """Two tattooed sleeves side by side, 128 x 256 each: u runs from the back of the arm round to the front, v from the shoulder to the wrist."""
+    base=im(D+'skins/middleage_caucasian_male/textures/middleage_lightskinned_male_diffuse.png',512,'RGB'); W,H=128*k,256*k; out=[]; B,R_,G_,Y_=(28,34,44),(158,38,40),(46,92,62),(196,140,48)
+    for d in (0,1):
+        I=Image.new('RGBA',(W,H),B+(0,)); g=ImageDraw.Draw(I); q=np.random.RandomState(7+d); P_=lambda c,s,p:[(c[0]*k+x*s*k,c[1]*k+y*s*k) for x,y in p]
+        def skull(x,y,s):
+            g.ellipse([(x-s)*k,(y-s)*k,(x+s)*k,(y+s*.75)*k],fill=(214,206,190,255),outline=B+(255,),width=2*k); g.rounded_rectangle([(x-s*.55)*k,(y+s*.35)*k,(x+s*.55)*k,(y+s*1.25)*k],3*k,fill=(214,206,190,255),outline=B+(255,),width=2*k)
+            for e in (-1,1): g.ellipse([(x+e*s*.42-s*.27)*k,(y-s*.22)*k,(x+e*s*.42+s*.27)*k,(y+s*.32)*k],fill=B+(255,))
+            g.polygon(P_((x,y+s*.45),s,[(0,-.18),(-.14,.14),(.14,.14)]),fill=B+(255,)); [g.line([(x+t*s)*k,(y+s*.75)*k,(x+t*s)*k,(y+s*1.2)*k],fill=B+(255,),width=int(1.4*k)) for t in (-.28,0,.28)]
+        def rose(x,y,s,c=R_):
+            for a in range(3): t=a*2.1+x; g.polygon([((x+math.cos(t+b)*s*l)*k,(y+math.sin(t+b)*s*l)*k) for b,l in ((-.35,.9),(0,1.9),(.35,.9))],fill=G_+(255,),outline=B+(255,))
+            for i,f in enumerate((1,.74,.48,.24)):
+                g.polygon([((x+math.cos(t)*s*f*(1+.12*math.sin(t*5+i*2)))*k,(y+math.sin(t)*s*f*(1+.12*math.sin(t*5+i*2)))*k) for t in np.linspace(0,6.28,40)],fill=tuple(int(v*(1-.16*i)) for v in c)+(255,),outline=B+(255,),width=int(1.5*k))
+        def band(y,h,n=9):
+            g.rectangle([0,(y-h)*k,W,(y-h*.6)*k],fill=B+(255,)); g.rectangle([0,(y+h*.6)*k,W,(y+h)*k],fill=B+(255,)); s=128/n
+            for i in range(n+1): g.polygon(P_((i*s,y),1,[(-s*.45,0),(0,-h*.45),(s*.45,0),(0,h*.45)]),fill=B+(255,))
+        def wolf(x,y,s):
+            g.polygon(P_((x,y),s,[(-.95,-1.15),(-.5,-.62),(0,-.7),(.5,-.62),(.95,-1.15),(1,-.1),(.62,.35),(.3,1.05),(0,1.25),(-.3,1.05),(-.62,.35),(-1,-.1)]),fill=B+(255,))
+            for e in (-1,1): g.polygon(P_((x,y),s,[(e*.2,.02),(e*.68,-.26),(e*.55,.08)]),fill=Y_+(255,)); g.line(P_((x,y),s,[(e*.85,.0),(e*.4,.35),(e*.22,.8)]),fill=(150,150,150,255),width=int(1.6*k))
+            g.polygon(P_((x,y),s,[(-.16,.78),(.16,.78),(0,1.0)]),fill=(170,160,150,255))
+        def flame(x,y,s,c):
+            g.polygon(P_((x,y),s,[(0,-1.7),(.32,-.7),(.8,-1.1),(.72,.1),(.3,.75),(-.3,.75),(-.72,.1),(-.62,-.8),(-.25,-.5)]),fill=c+(255,),outline=B+(255,),width=2*k)
+        if d==0:
+            for x,y in ((14,40),(112,46),(18,120),(110,128),(64,196),(8,190),(120,196)): flame(x,y,15,(168,74,34))
+            wolf(64,66,30); band(112,8); skull(64,146,19); band(184,6,12); [g.regular_polygon((x*k,212*k,7*k),5,fill=B+(255,)) for x in (22,64,106)]
+            for x in (30,98): g.polygon(P_((x,150),15,[(.2,-1),(-.5,.15),(-.05,.15),(-.25,1),(.5,-.2),(.05,-.2)]),fill=B+(255,))
+        else:
+            for a in range(26): x,y=q.rand()*128,30+q.rand()*190; g.arc([(x-9)*k,(y-9)*k,(x+9)*k,(y+9)*k],q.rand()*360,q.rand()*360+200,fill=B+(230,),width=2*k)
+            rose(34,52,17); rose(96,60,19); skull(64,96,20); rose(22,112,14,(150,60,96)); rose(108,122,15); band(146,6,11); rose(64,172,18); rose(14,186,13,(150,60,96)); rose(114,184,14,(150,60,96)); band(212,5,13)
+        a=np.asarray(I.resize((128,256),Image.LANCZOS),dtype=np.float32)/255; y=np.arange(256)[:,None]; f=np.clip((y-14)/14,0,1)*np.clip((238-y)/10,0,1)
+        out.append((a[...,:3],a[...,3]*f*.88))
+    c=np.concatenate([o[0] for o in out],1); m=np.concatenate([o[1] for o in out],1)[...,None]; s=SKIN*(1+.05*noise(256,4,8))[...,None]; put(cell,np.clip(s*(1-m)+(c*.82+s*.12)*m,0,1))
+SKIN=np.array([.72,.52,.42]) # mean of the arm in the skin texture, measured below
+def armskin():
+    j=json.load(open(RAW+'/opa.raw.json')); f=np.unique(j['f']['skin']); u=np.array(j['u']).reshape(-1,2)[f]; w=np.array(j['w']).reshape(-1,11)[f]; p=np.array(j['p']).reshape(-1,3)[f]; m=(w[:,3:7].sum(1)>.9)&(p[:,1]>.98)&(p[:,1]<1.25); u=u[m]; return A[((1-u[:,1])*pp.AH).astype(int).clip(0,pp.AH-1),(u[:,0]*pp.AW).astype(int)][:,:3].mean(0)
 def simp(c,f,s=256,bl=0,ch='RGBA'): put(c,im(f,s,ch))
 simp('shoes1',D+'proxies/clothes/shoes01/textures/shoes01_diffuse.png',ch='RGB'); simp('shoes3',D+'proxies/clothes/shoes03/textures/shoes03_diffuse.png',ch='RGB'); x,y,s=pp.rect('shoes3'); A[y:y+s,x:x+s,:3]*=1.6; x,y,s=pp.rect('shoes1'); g=A[y:y+s,x:x+s,:3]; A[y:y+s,x:x+s,:3]=np.clip(g.mean(2,keepdims=True)*1.9,0,1)
 for h in('short02','short04','bob02','ponytail01'):
@@ -75,4 +110,5 @@ for k in range(150):
         for q in range(5): a=q*1.2566; d.ellipse([x+ox+math.cos(a)*s*.7-s*.55,y+math.sin(a)*s*.7-s*.55,x+ox+math.cos(a)*s*.7+s*.55,y+math.sin(a)*s*.7+s*.55],fill=c)
         d.ellipse([x+ox-s*.3,y-s*.3,x+ox+s*.3,y+s*.3],fill=(150,110,60))
 q=np.asarray(I,dtype=np.float32)/255*(1+.08*noise(512,5,8)[...,None]); put('floral',np.clip(q,0,1))
+SKIN=armskin(); ink()
 os.makedirs(OUT,exist_ok=True); Image.fromarray((np.clip(A,0,1)*255).astype(np.uint8)).save(OUT+'/people.webp',quality=86,method=4,exact=True); Image.fromarray((np.clip(N,0,1)*255).astype(np.uint8)).resize((pp.AW//2,pp.AH//2),Image.LANCZOS).save(OUT+'/people_n.jpg',quality=80); print(os.path.getsize(OUT+'/people.webp')//1024,os.path.getsize(OUT+'/people_n.jpg')//1024,'KB')

@@ -3,6 +3,7 @@
 
   node tools/art/lines.cjs > lines.json          # harvest the lines (needs acorn and acorn-walk)
   python tools/art/voices.py lines.json cast.json VOICES_DIR CACHE_DIR [worker/of]
+  ONLY=kutte,motte python tools/art/voices.py … 0/1   # re-voice some speakers, then the same with 0/0 to add them as an extra pack
 
 Voices: en_US-libritts_r-medium (LibriTTS-R, CC BY 4.0) for the villagers, el_GR-rapunzelina-medium (CC0) for lines in
 Greek and Aromanian, de_DE-thorsten-medium (CC0) for the soldiers. Single Greek and Aromanian words keep their own pronunciation: espeak-ng spells them out in phonemes, which are mapped
@@ -68,7 +69,7 @@ def phon(t, acc, ok):
 cast = json.load(open(CAST))['c']; name2id = {v[0]: k for k, v in cast.items()}
 SPK = {int(k): v for f in ('spk0.json', 'spk3.json') for k, v in json.load(open(os.path.join(os.path.dirname(CAST), f))).items()}
 PLAIN, DE = {'zisis', 'dionysis', 'danai'}, {'uwe', 'heike', 'horst', 'gisela', 'kutte', 'motte', 'detlef'}
-OLD = set('stergios vasilo sia evlampia thomas papa rini aristos chrysanthi marigo lambros tasia ypatia rinio theopisti fotis tilemachos iraklis memos kyraleni toula papa43'.split()); KID = {'eleni': 1.17, 'sia43': 1.14}
+OLD = set('stergios vasilo sia evlampia thomas papa rini aristos chrysanthi marigo lambros tasia ypatia rinio theopisti fotis tilemachos iraklis memos kyraleni toula papa43 kutte motte'.split()); KID = {'eleni': 1.17, 'sia43': 1.14}
 used, who = set(), {}
 def choose(target, fem):
     best = min((abs(f - target) + max(0, 13 - sd) * 2 + max(0, sd - 34) + abs(d - 3.15) * 14, s) for s, (f, sd, d) in SPK.items() if s not in used and (f > 158) == fem); used.add(best[1]); return best[1]
@@ -116,14 +117,18 @@ def synth(w, c):
 def mp3(x):
     p = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', '%dk' % KBPS, '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], input=x.astype('<f4').tobytes(), capture_output=True); return p.stdout
 if __name__ == '__main__':
-    os.makedirs(CACHE, exist_ok=True); L = list(todo.items())
+    os.makedirs(CACHE, exist_ok=True); only = set(filter(None, os.environ.get('ONLY', '').split(','))); L = [q for q in todo.items() if not only or q[1][0] in only]
     if OF > 0:
         for n, (key, (w, c, f)) in enumerate(L):
             fn = os.path.join(CACHE, fnv(key) + '.mp3')
             if n % OF == PART and not os.path.exists(fn):
                 b = mp3(synth(w, c)); open(fn, 'wb').write(b)
         print('worker', PART, 'done of', len(L)); sys.exit()
-    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'voice'); os.makedirs(root, exist_ok=True); [os.remove(os.path.join(root, q)) for q in os.listdir(root)]
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'voice'); os.makedirs(root, exist_ok=True); only or [os.remove(os.path.join(root, q)) for q in os.listdir(root)]
+    if only:  # just these speakers, in a pack of their own; everything else stays as it is
+        q = os.path.join(root, 'index.json'); idx = json.load(open(q)); n = 1 + max(v[0] for v in idx.values()); pack = b''
+        for key, (w, c, f) in L: b = open(os.path.join(CACHE, fnv(key) + '.mp3'), 'rb').read(); idx[fnv(key)] = [n, len(pack), len(b)]; pack += b
+        open(os.path.join(root, '%d.mp3' % n), 'wb').write(pack); json.dump(idx, open(q, 'w'), separators=(',', ':')); print(len(L), 'lines in pack', n, len(pack) // 1024, 'KB'); sys.exit()
     idx, pack, n = {}, b'', 0; sizes = []
     def flush():
         global pack, n
