@@ -4,6 +4,7 @@ import { W, sky, heightAt, groundAt, waterAt, free, addCircle } from './world.js
 import { props } from './props.js';
 import { houses } from './village.js';
 import { packs } from './missions.js';
+import { winter } from './gfx.js';
 
 const HEADS = []; let on = null, halo = null, pool = null;
 /** The lamp nearest to a place, as [x, y, z], or null when it is more than r metres away. */
@@ -26,4 +27,4 @@ packs.pop.push(({ scene }) => {
   const pgeo = new THREE.BufferGeometry(); pgeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); pgeo.setAttribute('w', new THREE.Float32BufferAttribute(w, 1)); pgeo.setIndex(ix);
   pool = new THREE.Mesh(pgeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, uniforms: { k: { value: 0 } }, vertexShader: 'attribute float w;varying float q;void main(){q=w;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float k;varying float q;void main(){float w=clamp(q,0.,1.),a=w*w*(3.-2.*w);gl_FragColor=vec4(vec3(1.,.8,.55)*a*k,1.); /* clamp: on the rim of a triangle q runs far beyond its corners, and a cubic of that is minus infinity */\n}' })); pool.frustumCulled = false; pool.renderOrder = 1; scene.add(pool);
 });
-export function tickLamps() { if (!on) return; const k = clamp((sky.night - .3) / .35, 0, 1); on.color.setRGB(.05 + 5 * k, .05 + 3.4 * k, .05 + 1.7 * k); halo.visible = pool.visible = k > .01; halo.material.uniforms.k.value = k * .55; pool.material.uniforms.k.value = k * 3.4; }
+export function tickLamps() { if (!on) return; const k = clamp((sky.night - .3) / .35, 0, 1); on.color.setRGB(.05 + 5 * k, .05 + 3.4 * k, .05 + 1.7 * k); halo.visible = pool.visible = k > .01; halo.material.uniforms.k.value = k * .55; pool.material.uniforms.k.value = k * (winter.on ? 1.5 : 3.4); /* snow throws back most of it */ }
