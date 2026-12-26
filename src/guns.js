@@ -44,7 +44,7 @@ const same = q => (q.room || null) === G.room, SIZE = { bear: [.95, 1.5], sheep:
 export function ray(o, d, rng) {
   let best = { t: rng, k: null }; const h2 = Math.hypot(d[0], d[2]) || 1e-6, test = (q, r, y0, y1, k) => { const dx = q.x - o[0], dz = q.z - o[2], t2 = (dx * d[0] + dz * d[2]) / h2; if (t2 < .2) return; const off = Math.abs(dx * d[2] - dz * d[0]) / h2; if (off > r) return; const t = Math.max(.1, t2 - Math.sqrt(r * r - off * off)) / h2, y = o[1] + d[1] * t, y2 = o[1] + d[1] * t2 / h2; if (t < best.t && Math.max(y, y2) > y0 && Math.min(y, y2) < y1) best = { t, q, k }; };
   for (const n of G.npcs) if (!n.hidden && !n.dead && !n.inVeh && same(n) && n.g.visible) test(n, .42, n.y, n.y + (n.down > 0 ? .6 : n.seat ? 1.45 : 1.85) * (n.g.scale.y || 1), 'npc');
-  for (const b of G.beasts) if (!b.hidden && !b.dead && same(b)) { const s = SIZE[b.k] || [.5, 1]; test(b, s[0], b.y, b.y + s[1], 'beast'); }
+  for (const b of G.beasts) if (!b.hidden && !b.dead && !b.mate && same(b)) { const s = SIZE[b.k] || [.5, 1]; test(b, s[0], b.y, b.y + s[1], 'beast'); }
   if (!G.room) for (const v of G.vehicles) if (v !== P.veh) for (const f of [-1, 0, 1]) test({ x: v.x + Math.sin(v.yaw) * v.T.len * f, z: v.z + Math.cos(v.yaw) * v.T.len * f, car: v }, v.T.r, v.y + .2, v.y + 1.5, 'car');
   for (const m of G.shots || []) if (!m.gone) test(m, m.r || .16, m.y, m.y + (m.h || .3), 'mark');
   for (let t = .5; t < best.t; t += .4) if (solid(o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t)) { best = { t, k: 'world' }; break; } return best;

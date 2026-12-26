@@ -52,6 +52,9 @@ About 1,900 lines are spoken: the dialogue, what people call out in the street, 
 - **Radio:** four stations with recorded instruments, each with a presenter. Radio Pindos reads the news, and some of it is about you.
 - **In the lanes:** now and then somebody needs help right away: a bag thief, a grandmother with ten kilos of flour, tourists, a goat with a telephone.
 - **Your grandfather's house:** the ruin in the old quarter can be rebuilt in four steps. Mastro-Kitsos stands in front of it and takes cash. Later it earns rent.
+- **A dog:** share your cheese pie with the stray near the square and he is yours. He runs along, rides on the pickup, smells bears and finds mushrooms.
+- **Fishing:** four places on the river, marked Ψ on the map. Strike when it bites, and don't reel in while it pulls.
+- **Street lamps** light the lanes at night.
 - **Finished missions** can be played again from the job list for a fifth of the pay.
 - **Wardrobe** (pause menu): clothes that missions earn you. **Take a photo** (pause menu) stops time and lets you walk round with the camera.
 
