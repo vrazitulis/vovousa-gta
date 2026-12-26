@@ -28,7 +28,9 @@ float fs=max(dot(fV,directionalLights[0].direction),0.);fC+=directionalLights[0]
 #endif
 #endif
 gl_FragColor.rgb=mix(gl_FragColor.rgb,fC,fa);}
-#endif`;
+#endif
+{vec3 g=gl_FragColor.rgb;gl_FragColor.rgb=mix(vec3(0.),min(g,vec3(900.)),greaterThan(g,vec3(0.)));}`; // one infinite or undefined pixel would become a black square in the glow
+C.color_fragment = C.color_fragment.replace(/\*= vColor/g, '*= max(vColor,0.)'); // at the rim of a triangle colours run beyond those of its corners
 
 // ---------- textures ----------
 export const T = {};
@@ -69,14 +71,14 @@ export function updateEnv(R, scene, U, light) { U.disc.value = 0; envS.hill.colo
 // ---------- final image ----------
 const FV = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
 const fsm = (f, u, o = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: FV, fragmentShader: 'varying vec2 v;\n' + f, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, ...o }); return m; };
-const U = v => ({ value: v });
+const U = v => ({ value: v }), OK = 'vec3 ok(vec3 c){return mix(vec3(0.),min(c,vec3(60.)),greaterThan(c,vec3(0.)));}\n'; // also turns what is not a number into black, for this pixel only
 export const post = { k: 1, exposure: 1, sun: new THREE.Vector3(), sunC: new THREE.Color(), prevVP: new THREE.Matrix4(), half: null };
 let main, half, ao, ao2, bl = [], quad, qs, qc, mats, W0 = 0, H0 = 0, K0 = -1;
 export function initPost() {
   qs = new THREE.Scene(); qc = new THREE.Camera(); quad = new THREE.Mesh(tri); quad.frustumCulled = false; qs.add(quad);
   mats = {
-    half: fsm(`uniform sampler2D t,dp;uniform vec2 nf;void main(){vec3 c=min(texture2D(t,v).rgb,vec3(60.));float z=texture2D(dp,v).r;gl_FragColor=vec4(c,nf.x*nf.y/(nf.y-z*(nf.y-nf.x)));}`, { t: U(null), dp: U(null), nf: U(new THREE.Vector2()) }),
-    halfC: fsm(`uniform sampler2D t;void main(){gl_FragColor=vec4(min(texture2D(t,v).rgb,vec3(60.)),1e4);}`, { t: U(null) }),
+    half: fsm(`uniform sampler2D t,dp;uniform vec2 nf;${OK}void main(){vec3 c=ok(texture2D(t,v).rgb);float z=texture2D(dp,v).r;gl_FragColor=vec4(c,nf.x*nf.y/(nf.y-z*(nf.y-nf.x)));}`, { t: U(null), dp: U(null), nf: U(new THREE.Vector2()) }),
+    halfC: fsm(`uniform sampler2D t;${OK}void main(){gl_FragColor=vec4(ok(texture2D(t,v).rgb),1e4);}`, { t: U(null) }),
     // ground-truth-style ambient occlusion: finds the horizon around each pixel in the depth buffer
     ao: fsm(`uniform highp sampler2D t;uniform vec2 px,fv,nf;uniform float fr;vec3 P(vec2 u){float z=texture2D(t,u).r;z=nf.x*nf.y/(nf.y-z*(nf.y-nf.x));return vec3((u*2.-1.)*fv*z,-z);}
 void main(){vec3 p=P(v);float z=-p.z;if(z>140.){gl_FragColor=vec4(1.);return;}vec3 a=P(v+vec2(px.x,0.))-p,b=p-P(v-vec2(px.x,0.)),c=P(v+vec2(0.,px.y))-p,d=p-P(v-vec2(0.,px.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
@@ -88,9 +90,9 @@ gl_FragColor=vec4(vec3(mix(clamp(1.-o*.21,0.,1.),1.,smoothstep(80.,140.,z))),1.)
     up: fsm(`uniform sampler2D t;uniform vec2 px;void main(){vec3 c=texture2D(t,v).rgb*4.;c+=(texture2D(t,v+px*vec2(1.,0.)).rgb+texture2D(t,v-px*vec2(1.,0.)).rgb+texture2D(t,v+px*vec2(0.,1.)).rgb+texture2D(t,v-px*vec2(0.,1.)).rgb)*2.;c+=texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+px*vec2(1.,-1.)).rgb+texture2D(t,v+px*vec2(-1.,1.)).rgb;gl_FragColor=vec4(c/16.,1.);}`, { t: U(null), px: U(new THREE.Vector2()) }, { blending: THREE.AdditiveBlending, transparent: true }),
     fin: fsm(`uniform sampler2D t,b,a,h;uniform vec2 px,sp;uniform vec3 sc;uniform float ex,ti,sh,night;
 vec3 aces(vec3 c){c*=ex/.6;c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;vec3 q=c*(c+.0245786)-.000090537,w=c*(.983729*c+.432951)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(q/w),0.,1.);}
-void main(){vec3 c=texture2D(t,v).rgb;
+${OK}void main(){vec3 c=ok(texture2D(t,v).rgb);
 #ifdef SHARP
-vec3 n=texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb+texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb;float m=max(max(c.g,n.g*.25),.02);c=max(c+(c-n*.25)*.35*clamp(1.-abs(c.g-n.g*.25)/m,0.,1.),0.);
+vec3 n=ok(texture2D(t,v+vec2(0.,px.y)).rgb)+ok(texture2D(t,v-vec2(0.,px.y)).rgb)+ok(texture2D(t,v+vec2(px.x,0.)).rgb)+ok(texture2D(t,v-vec2(px.x,0.)).rgb);float m=max(max(c.g,n.g*.25),.02);c=max(c+(c-n*.25)*.35*clamp(1.-abs(c.g-n.g*.25)/m,0.,1.),0.);
 #endif
 #ifdef AO
 float o=texture2D(a,v).r;float L=dot(c,vec3(.3,.6,.1));c*=mix(vec3(o),vec3(1.),clamp(L*.35,0.,.6))*mix(vec3(1.),vec3(1.03,1.,.97),1.-o);

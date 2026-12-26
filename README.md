@@ -56,10 +56,9 @@ About 2,100 lines are spoken: the dialogue, what people call out in the street, 
 - **Fishing:** four places on the river, marked Ψ on the map. Strike when it bites, and don't reel in while it pulls.
 - **Sitting down:** any free chair on the square. Drink a coffee, listen to the table, or let the hours pass until evening, night or morning.
 - **Dancing:** on many evenings Barba-Thymios plays the clarinet on the square and a circle forms. There is a gap in it for you.
-- **Bus stops:** five of them on the main road, marked B on the map. €2 to any other stop, when the bus comes.
 - **Winter:** *Season* in the pause menu puts the whole valley under snow, showers turn into snowfall, and a fir with lights stands on the square. You leave footprints, and with bare hands you throw snowballs. Most people throw one back. Three baking trays (*T* on the map) lie on the hills: sit on one and slide down, the first ends on the square and the longest is over 700 m, with a record for each hill. The missions are the same.
 - **Street lamps** light the lanes at night.
-- **Finished missions** can be played again from the job list for a fifth of the pay.
+- **Finished missions** can be played again from the job list for a fifth of the pay. The mission counter in the pause menu, the job list and the saved games covers all 53: the 46 in the present and the seven in 1943.
 - **Wardrobe** (pause menu): clothes that missions earn you. **Take a photo** (pause menu) stops time and lets you walk round with the camera.
 
 ### Bears and guns

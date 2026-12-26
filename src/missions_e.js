@@ -30,6 +30,7 @@ function gate() {
     }` })); swirl.position.y = 1.5; g.add(swirl); g.position.set(GATE.x, y, GATE.z); g.rotation.y = GATE.a; kit.scene.add(g); GATE.y = y;
   const c = Math.cos(GATE.a), s = Math.sin(GATE.a); for (const d of [-1.25, 1.25]) W.walls.push({ ax: GATE.x + c * (d - .2), az: GATE.z - s * (d - .2), bx: GATE.x + c * (d + .2), bz: GATE.z - s * (d + .2), y0: y - 1, y1: y + 3 });
 }
+packs.gate = GATE;
 const ALL = ['shade43', 'bread43', 'line43', 'bend43', 'school43', 'fire43', 'ash43'];
 async function step1() {
   if (!G.past && !G.done.has('coffee')) { try { await talk('The gate', 'Η πύλη', '_(It hums. It smells of wood smoke and snow. Something in there clears its throat and says, very clearly:)_ “*First pay for the coffee.*”', null, 90); } catch { } return; }
