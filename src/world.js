@@ -272,8 +272,9 @@ export function updateSky(dt, focus) {
   const day = t > 5.6 && t < 20.4, ph = day ? (t - 5.6) / 14.8 * Math.PI : ((t > 12 ? t - 20.4 : t + 3.6) / 9.2) * Math.PI; sky.sunDir.set(Math.cos(ph), Math.sin(ph) * .95 + .07, .42).normalize(); U.sun.value.copy(sky.sunDir);
   sky.sun.intensity = lerp(a[4], b[4], f); mx(sky.sun.color, 5); U.sunC.value.copy(sky.sun.color).multiplyScalar(sky.sun.intensity * .55); const am = lerp(a[6], b[6], f); sky.hemi.intensity = am * 2.5; sky.hemi.color.copy(U.top.value).lerp(U.hor.value, .55).lerp(c1.set('#ffffff'), .35); sky.hemi.groundColor.set('#6a6248').lerp(U.hor.value, .18);
   U.top.value.multiplyScalar(1.15); U.hor.value.multiplyScalar(1.12); post.exposure = lerp(a[7], b[7], f); post.sun.copy(sky.sunDir); post.sunC.copy(sky.sun.color).multiplyScalar(sky.sun.intensity * (1 - sky.night) * .5);
+  sky.tint && sky.tint(U, t); // weather.js
   const s = sky.span * 2 / sky.res * 4, fx = Math.round(focus.x / s) * s, fz = Math.round(focus.z / s) * s; sky.sun.target.position.set(fx, focus.y, fz); sky.sun.position.copy(sky.sun.target.position).addScaledVector(sky.sunDir, 350);
-  sky.scene.fog.color.copy(U.hor.value).lerp(U.top.value, .28).multiplyScalar(.82); const w = W.wu; w.uSun.value.copy(sky.sunDir); w.uSunC.value.copy(sky.sun.color).multiplyScalar(sky.sun.intensity / 3); w.uTop.value.copy(U.top.value); w.uHor.value.copy(U.hor.value); w.uWood.value.set('#1f2b16').multiplyScalar(am * .9 + sky.sun.intensity * .12); w.uFog.value.copy(sky.scene.fog.color); w.uD.value = sky.scene.fog.density;
-  if (sky.R && Math.abs(t - envT) > .3) { envT = t; updateEnv(sky.R, sky.scene, U, am * .5 + sky.sun.intensity * .16); }
+  sky.scene.fog.color.copy(U.hor.value).lerp(U.top.value, .28).multiplyScalar(.82); const w = W.wu; w.uSun.value.copy(sky.sunDir); w.uSunC.value.copy(sky.sun.color).multiplyScalar(sky.sun.intensity / 3); w.uTop.value.copy(U.top.value); w.uHor.value.copy(U.hor.value); w.uWood.value.set('#1f2b16').multiplyScalar(am * .9 + sky.sun.intensity * .12); w.uFog.value.copy(sky.scene.fog.color); w.uD.value = sky.scene.fog.density % 1;
+  if (sky.R && (Math.abs(t - envT) > .3 || sky.dirty)) { envT = t; sky.dirty = 0; updateEnv(sky.R, sky.scene, U, am * .5 + sky.sun.intensity * .16); }
 }
 export function initSkyEnv(R) { sky.R = R; initEnv(R, sky.dome); }
