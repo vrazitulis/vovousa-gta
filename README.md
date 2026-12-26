@@ -2,7 +2,7 @@
 
 A small open-world comedy game that runs in the browser, set in the real village of Vovousa (Βοβούσα, Aromanian *Bãiasa*) in East Zagori, Epirus. You are Zisis, back from Stuttgart. There are 46 missions in the present, seven more in 1943, and five odd jobs. Every building can be entered, everybody talks aloud, bears come down at night, and there is a pickup, a donkey, a gossip-based police system, and a grandmother with a slipper.
 
-**This is the `experimental` branch.** It is a test version and is not the one on GitHub Pages. Saved games and save codes from the published version load here.
+Saved games and save codes from earlier versions still load.
 
 ## Play
 
