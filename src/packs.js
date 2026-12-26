@@ -6,4 +6,5 @@ import './missions_d.js';
 import './home.js';
 import './street.js';
 import './wear.js';
+import './fish.js';
 import './missions_e.js';

@@ -48,7 +48,7 @@ About 1,900 lines are spoken: the dialogue, what people call out in the street, 
 ### Life in the village
 
 - **Weather:** clouds, showers, thunder and morning mist come and go. Roads get wet, umbrellas go up, and people have opinions about it.
-- **Hours:** people keep hours. The baker is up before the priest, and in the evening the tables on the square fill up.
+- **Hours:** people go out at different times of the day, and in the evening the tables on the square fill up.
 - **Radio:** four stations with recorded instruments, each with a presenter. Radio Pindos reads the news, and some of it is about you.
 - **In the lanes:** now and then somebody needs help right away: a bag thief, a grandmother with ten kilos of flour, tourists, a goat with a telephone.
 - **Your grandfather's house:** the ruin in the old quarter can be rebuilt in four steps. Mastro-Kitsos stands in front of it and takes cash. Later it earns rent.
