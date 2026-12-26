@@ -28,7 +28,7 @@ export async function loadWorld(prog) {
     b.b = [b.a[0] + ux * 38.5, b.a[1] + uz * 38.5]; b.yb = heightAt(...b.b) + .05; }
   W.H = H; stampWater(); { // the pebble bank that runs under the arch of the 1748 bridge, as the drone film shows it
     const L = [[5.2, 12.4, 1.2], [4.2, 6.9, 1.4], [-1.3, -1.2, 1.9], [-7.4, -6.3, 2.8], [-13.4, -12.3, 3.2], [-19.5, -18.4, 3], [-24, -23, 1.6]]; for (let j = Math.floor((-30 - B.z0) / C); B.z0 + j * C < 18; j++) for (let i = Math.floor((-32 - B.x0) / C); B.x0 + i * C < 12; i++) { const x = B.x0 + i * C, z = B.z0 + j * C, y = waterAt(x, z); if (y < 0) continue; let k = 0; for (let n = 0; n < L.length - 1; n++) { const [ax, az, aw] = L[n], [bx, bz, bw] = L[n + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); k = Math.max(k, clamp((aw + (bw - aw) * t + 1.6 - Math.hypot(x - ax - dx * t, z - az - dz * t)) / 1.6, 0, 1)); } const q = j * N + i; if (k > 0) H[q] = Math.max(H[q], H[q] + (y + .5 - H[q]) * k); } }
-  levelRoads(); stampRoads(); buildGraph();
+  levelRoads(); bankSquare(); stampRoads(); buildGraph();
 }
 export function heightAt(x, z) {
   if (W.room && W.room.has(x, z)) return W.room.y; // the floor of the building the player is in (rooms.js)
@@ -70,6 +70,16 @@ function levelRoads() {
     for (const [q, [d, y, hw]] of bed) { if (fix[q]) continue; const x = B.x0 + q % N * C, z = B.z0 + (q / N | 0) * C; if (kept(x, z) || pads.some(p => x > p[0] && x < p[2] && z > p[1] && z < p[3])) continue; const k = 1 - clamp((d - hw - 1.3) / 3.3, 0, 1), f = k * k * (3 - 2 * k); H[q] += (y - H[q]) * f; }
     for (const [q, [d, , hw]] of bed) if (d <= hw + 1.3) fix[q] = 1;
   }
+}
+/** The bank between the road and the paving of the square: an even slope that meets the slab in a straight line, instead of whatever the 2 m grid makes of a step. */
+function bankSquare() {
+  const P = W.j.plaza, [a, b, c] = W.j.plazaP, up = (x, z) => a * x + b * z + c, H0 = H.slice(), i4 = P.findIndex(p => p[0] === 42.27), E = i4 < 0 ? [] : [0, 1, 2, 3].map(k => [P[(i4 + k) % P.length], P[(i4 + k + 1) % P.length]]);
+  const old = (x, z) => { const u = (x - B.x0) / C, v = (z - B.z0) / C, i = u | 0, j = v | 0, k = j * N + i, p = u - i, q = v - j; return (H0[k] * (1 - p) + H0[k + 1] * p) * (1 - q) + (H0[k + N] * (1 - p) + H0[k + N + 1] * p) * q; };
+  /** Where the bank starts at this point of the edge: [metres inside the outline, slope], or null where the ground falls away. */
+  const foot = W.squareBank = (A, B, s) => { const l = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / l, uz = (B[1] - A[1]) / l, nx = -uz, nz = ux; let h = 0; for (let k = -2; k <= 2; k++) { const t = clamp(s + k, 0, l), x = A[0] + ux * t + nx * 2.9, z = A[1] + uz * t + nz * 2.9; h += (old(x, z) - up(x, z)) / 5; } if (h < -.4) return null; const d = clamp((h - .35) * 1.3, 0, 1.3); return [d, clamp(h / (2.6 + d * .3), .06, .62)]; };
+  for (let j = Math.floor((-18 - B.z0) / C); B.z0 + j * C < 32; j++) for (let i = Math.floor((16 - B.x0) / C); B.x0 + i * C < 68; i++) { const x = B.x0 + i * C, z = B.z0 + j * C; let bd = 9, e = null, s = 0, l = 0;
+    for (const [A, Z] of E) { const L = Math.hypot(Z[0] - A[0], Z[1] - A[1]), t = clamp(((x - A[0]) * (Z[0] - A[0]) + (z - A[1]) * (Z[1] - A[1])) / L, 0, L), d = Math.hypot(x - A[0] - (Z[0] - A[0]) * t / L, z - A[1] - (Z[1] - A[1]) * t / L); if (d < bd) { bd = d; e = [A, Z]; s = t; l = L; } }
+    if (!e) continue; const ins = inPoly(P, x, z), f = foot(e[0], e[1], s); if (!f || !ins && (s === 0 && e === E[0] || s === l && e === E[3])) continue; const t = (ins ? -bd : bd) + f[0]; if (Math.abs(t) > 2.9) continue; const y = up(x, z) - .01 + f[1] * t, q = j * N + i; H[q] = t > 2 ? Math.min(H[q], y) : y; }
 }
 function stampRoads() {
   surf = new Uint8Array(N * N); const T = c => W.past && c !== 'residential' && c !== 'pedestrian' ? 3 : c === 'secondary' || c === 'unclassified' ? 1 : c === 'residential' || c === 'service' || c === 'pedestrian' ? 2 : 3;
