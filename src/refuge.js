@@ -17,7 +17,7 @@ export function gradeRefuge() {
   const H = W.H, n = W.j.n, c = W.j.c, i0 = Math.floor((CX - 40 - B.x0) / c), j0 = Math.floor((CZ - 40 - B.z0) / c);
   for (let j = j0; j < j0 + 80 / c; j++) for (let i = i0; i < i0 + 80 / c; i++) {
     const [u, v] = inv(B.x0 + i * c, B.z0 + j * c), k = j * n + i, h = H[k]; if (v < -21 || v > 31) continue;
-    const pv = v > 17; const t = pv ? Y + .06 * Math.min(v - 17, 5) - .14 : v < -4.6 ? LO - .12 : v > 4 ? Y - .14 : lerp(LO - .12, Y - .14, (v + 4.6) / 8.6), e = pv ? Math.max(u - 7.4, -7.4 - u, 0) / (4 + Math.max(0, 20 - v)) : Math.max(Math.abs(u) - 11.4, 0) / 4.5, f = v > 26.5 ? (v - 26.5) / 4.5 : v < -10 ? (-10 - v) / 11 : 0; H[k] = lerp(h, t, clamp(1 - e, 0, 1) * clamp(1 - f, 0, 1));
+    const pv = v > 17; const t = pv ? Y - .14 + .14 * clamp((v - 18) / 2, 0, 1) : v < -4.6 ? LO - .12 : v > 4 ? Y - .14 : lerp(LO - .12, Y - .14, (v + 4.6) / 8.6), e = pv ? Math.max(u - lerp(12.4, 7.4, clamp((v - 19) / 2, 0, 1)), -7.4 - u, 0) / (4 + Math.max(0, 20 - v)) : Math.max(Math.abs(u) - 11.4, 0) / 4.5, f = v > 26.5 ? (v - 26.5) / 4.5 : v < -10 ? (-10 - v) / 11 : 0; H[k] = lerp(h, t, clamp(1 - e, 0, 1) * clamp(1 - f, 0, 1));
   }
 }
 

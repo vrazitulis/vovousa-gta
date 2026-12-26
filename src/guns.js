@@ -2,6 +2,7 @@
 import { THREE, MB, VMAT, clamp, lerp, pick, TAU, dist2, dampAng, angDiff, damp } from './util.js';
 import { W, heightAt, groundAt, waterAt, free, sky } from './world.js';
 import { G, P, Npc, Beast, puff, hurt, crime, rmNpc, inside } from './game.js';
+import { crookMesh } from './actors.js';
 import { S, tone, noise } from './audio.js';
 import { ui, bark, tk, talking, dev } from './ui.js';
 
@@ -101,19 +102,23 @@ function shootAi(n, dt) {
 }
 
 // ---------- bears at night ----------
-const bears = []; let bearT = 25, told = 0; const rmBeast = b => { G.scene.remove(b.g); const i = G.beasts.indexOf(b); if (i >= 0) G.beasts.splice(i, 1); };
+const bears = []; let bearT = 70 + Math.random() * 80, told = 0; const rmBeast = b => { G.scene.remove(b.g); const i = G.beasts.indexOf(b); if (i >= 0) G.beasts.splice(i, 1); };
 export const bearsOut = () => bears.filter(b => !b.dead).length;
 /** A bear that wants you in particular. */
 export function angryBear(x, z, o = {}) { const b = new Beast(G.scene, 'bear', x, z, { keep: 1, foe: 1, life: 150, ...o }); b.ai = bearAi; bears.push(b); return b; }
+/** Houses of the village within 70 m: more than a dozen is the middle of it, three or fewer is the outskirts. */
+const houses70 = (x, z) => { let n = 0; for (const h of W.j.buildings) { const p = h.p[0]; if (Math.abs(p[1]) < 640 && Math.abs(p[0] - x) < 70 && Math.abs(p[1] - z) < 70 && Math.hypot(p[0] - x, p[1] - z) < 70) n++; } return n; };
 function bearAi(b, dt, d) {
+  if (!b.brave && !b.town && !b.off && (b.hc = (b.hc || 0) - dt) < 0) { b.hc = 1.5; if (houses70(b.x, b.z) >= 12) b.off = 1; } // it does not follow you in among the houses
   if (b.dead) { b.v = 0; return; } if (b.off || (!b.brave && (sky.night < .35 || G.room && b.lost > 9)) || b.life < 45 && !b.brave) { b.off = 1; b.go(b.x * 2 - P.x, b.z * 2 - P.z, 7.5, dt); if (d > 75) b.bye = 1; return; }
   if (G.room || P.swim) { b.lost = (b.lost || 0) + dt; b.go(P.x + Math.cos(G.time * .4) * 9, P.z + Math.sin(G.time * .4) * 9, 1.6, dt); return; } b.lost = Math.max(0, (b.lost || 0) - dt);
   if (b.t < 0) { b.t = 3 + Math.random() * 3; if (d < 45) S.growl(); } if (d > 1.9 + (P.veh ? 1.1 : 0)) b.go(P.x, P.z, d > 24 ? 4.8 : 6.3, dt); else { b.v = damp(b.v, 0, 8, dt); b.yaw = dampAng(b.yaw, Math.atan2(P.x - b.x, P.z - b.z), 8, dt); if (!(b.cd > G.time) && !talking()) { b.cd = G.time + 1.5; S.growl(); if (P.veh) { P.veh.hp -= 9; S.crash(8); G.shake = .7; b.bash = (b.bash || 0) + 1; if (b.bash > 4) b.off = 1; } else { hurt(21, 'a bear with no appointment'); const l = d || 1; P.vx += (P.x - b.x) / l * 6; P.vz += (P.z - b.z) / l * 6; G.shake = .8; } } }
 }
 function night(dt) {
   for (let i = bears.length - 1; i >= 0; i--) { const b = bears[i]; if (b.bye || b.dead && G.time > b.gone1 || !b.brave && dist2(b, P) > 170) { rmBeast(b); bears.splice(i, 1); } }
-  if (sky.night < .75 || G.room || G.mission || G.over || !G.done.has('coffee') || G.past || G.noBears || talking() || G.cine) return; bearT -= dt; if (bearT > 0 || bearsOut() >= 2) return; bearT = 55 + Math.random() * 70;
-  for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, r = 42 + Math.random() * 16, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, y = heightAt(x, z), p = free(x, z, .9); if (waterAt(x, z) > y || inside(x, y + 1, z) || Math.hypot(p.x - x, p.z - z) > 1) continue; angryBear(x, z); S.growl(); if (!told) { told = 1; ui.help('*Bears* come down to the village at night. Run indoors, get into a car, or shoot: ' + (G.weapons.some(w => GUNS[w]) ? tk('*1–6* picks a weapon, *left click* fires, *right click* aims.', 'tap the weapon name, then *Fire*.') : 'Barba-Stergios knows somebody with a *shotgun*.'), 11); } return; }
+  if (sky.night < .75 || G.room || G.mission || G.over || !G.done.has('coffee') || G.past || G.noBears || talking() || G.cine) return; bearT -= dt; if (bearT > 0 || bearsOut() >= 2) return; bearT = 110 + Math.random() * 130; // now and then, and mostly where the houses end
+  const here = houses70(P.x, P.z), town = here >= 12; if (Math.random() > (town ? .02 : here > 3 ? .35 : .7) || bearsOut() && here > 3) return;
+  for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, r = 42 + Math.random() * 16, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, y = heightAt(x, z), p = free(x, z, .9); if (!town && houses70(x, z) > 3 + i / 3) continue; if (waterAt(x, z) > y || inside(x, y + 1, z) || Math.hypot(p.x - x, p.z - z) > 1) continue; angryBear(x, z, { town }); S.growl(); if (!told) { told = 1; ui.help('*Bears* roam the woods and the edge of the village at night. Run indoors, get into a car, or shoot: ' + (G.weapons.some(w => GUNS[w]) ? tk('*1–6* picks a weapon, *left click* fires, *right click* aims.', 'tap the weapon name, then *Fire*.') : 'Barba-Stergios knows somebody with a *shotgun*.'), 11); } return; }
 }
 
 // ---------- every frame ----------
@@ -125,6 +130,7 @@ export function tickGuns(dt) {
   for (const t of TR) if (t.l > 0 && (t.l -= dt) <= 0) t.m.visible = false; const w = G.weapons[G.weapon], g = GUNS[w];
   if (G.reloading && G.time >= reload) { mags[G.reloading] = GUNS[G.reloading].mag; G.reloading = null; S.ui(); G.setWeapon(); } if (g && g.auto && (trig || G.touch.fire)) fire();
   const on = !!g && !P.veh && !P.swim && !P.carry && !P.dance; equip(G.hero, on ? w : null); P.gun = on ? aiming() ? 2 : 1 : 0; if (P.gun === 2 && !talking()) P.yaw = dampAng(P.yaw, G.cam.yaw, 16, dt); G.aim = on && aim && !talking() ? 1 : 0;
+  const st = w === 'crook' && !P.veh && !P.swim && !P.carry && !P.dance && !P.tumble; if (!!G.hero.userData.crookM !== st) { const u = G.hero.userData; if (st) G.hero.add(u.crookM = crookMesh()); else { u.crookM.removeFromParent(); u.crookM = null; } u.below = undefined; } P.staff = st;
   const s = on && !talking() && !G.cine && !G.lock; if (cross && s !== shown) { shown = s; cross.hidden = !s; } if (cross && s) cross.className = (hit > G.time ? 'hit' : '') + (aim ? ' aim' : '');
   for (const n of [...G.npcs]) { if (n.dead && G.time > n.gone1 && !(n.keep && G.mission)) { const { look, over, foe, x, z, id } = n; rmNpc(n); if (!foe && !id && !G.past) { const c = W.nodes.filter(q => { const d = Math.hypot(q.x - P.x, q.z - P.z); return d > 90 && Math.hypot(q.x - 50, q.z + 30) < 280 && q.e.some(e => e.c === 'residential'); }); if (c.length) { const q = pick(c); new Npc(G.scene, { look, over, x: q.x, z: q.z, state: 'walk' }); } } } else if (n.look === 'cop' && n.state === 'cop' && !n.dead && G.heat >= 3 && G.time - lastShot < 45 && dist2(n, P) < 32) { n.shot = (n.shot || 1.5) - dt; if (n.shot < 0) { n.shot = 1.3 + Math.random(); equip(n.g, 'rifle'); if (sight(n.x, n.y + 1.5, n.z, P.x, P.y + 1.2, P.z)) { const m = [n.x + Math.sin(n.yaw), n.y + 1.4, n.z + Math.cos(n.yaw)], h = Math.random() < .4; tracer(m, [P.x + (h ? 0 : Math.random() * 2 - 1), P.y + 1.2, P.z + (h ? 0 : 1)]); bang('rifle', .5); if (h) hurt(8, 'Sergeant Thanasis, who is a better shot than he looks'); } } } }
   for (const b of [...G.beasts]) if (b.dead && G.time > b.gone1 && !bears.includes(b)) rmBeast(b); night(dt);

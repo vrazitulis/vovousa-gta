@@ -51,6 +51,25 @@ function carry(g, u, k) {
   const b = grab(g); if (!b) return false; u.J.torso.updateWorldMatrix(true, false); const w = (b.max.x - b.min.x) / 2, h = b.max.y - b.min.y, zc = (b.min.z + b.max.z) / 2, xc = (b.min.x + b.max.x) / 2, side = h > .24 && w < .34, z = clamp(side ? zc : lerp(b.min.z, zc, .8), .24, .52);
   for (const sd of [1, -1]) { const x = side ? w + .018 : Math.min(w * .72, .2); TG.set(xc + sd * x, side ? b.min.y + h * .35 : b.min.y - .034, z); PN.set(side ? -sd : -sd * .25, side ? .12 : 1, 0).normalize(); reach(g, u, sd, TG, PN, k); } u.gr = side ? .1 : -.25; return true;
 }
+// ---------- the glitsa: a shepherd's stick with a carved hook, held in the frame of the figure ----------
+let CROOK = null; export function crookMesh() {
+  if (!CROOK) { const b = new MB(), V = (x, y, z) => new THREE.Vector3(x, y, z), wd = '#7a4f2c', dk = '#4e2f19', tube = (P, r, c, n) => b.geo(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), n, r, 9), c);
+    tube([V(0, .04, 0), V(.005, .4, -.004), V(-.004, .8, .005), V(.003, 1.15, -.002), V(0, 1.40, 0)], .0135, wd, 26); for (const [y, x, z] of [[.31, .011, .004], [.66, -.010, .006], [.93, .006, -.011], [1.17, -.006, .010]]) b.sph(dk, .0085, x, y, z, 1, 1.5, 1);
+    b.cyl('#6f7276', .012, .0155, .07, 0, .035, 0, 0, 0, 0, 12); b.cyl('#b8893a', .0175, .0175, .018, 0, 1.392, 0, 0, 0, 0, 14); b.cyl('#e6d8b8', .0165, .0165, .008, 0, 1.408, 0, 0, 0, 0, 14);
+    tube([V(0, 1.40, 0), V(0, 1.475, -.006), V(0, 1.545, .012), V(0, 1.592, .058), V(0, 1.585, .114), V(0, 1.535, .138), V(0, 1.487, .118), V(0, 1.462, .134), V(0, 1.458, .160)], .0155, dk, 34); b.sph(dk, .0195, 0, 1.458, .164); CROOK = b.build(); }
+  const m = new THREE.Mesh(CROOK, VMAT); m.castShadow = true; m.frustumCulled = false; m.layers.enable(1); return m;
+}
+// Keys of the blow, q from 0 to 1: grip (x, y, z), direction of the stick, length below the right hand, turn of the shoulders.
+const BLOW = [[0, -.29, 1.04, .24, 0, 1, -.03, .98, 0], [.30, -.24, 1.50, .02, -.22, .62, -.75, .52, -.50], [.42, -.20, 1.58, .20, -.10, .98, -.10, .46, -.25], [.54, -.10, 1.26, .47, .05, .20, .98, .42, .42], [.66, -.04, 1.02, .46, .16, -.30, .94, .42, .55], [.80, -.10, 1.00, .42, .10, .10, .99, .50, .35], [1, -.29, 1.04, .24, 0, 1, -.03, .98, 0]], KY = new Float32Array(8), SG = new THREE.Vector3(), SD = new THREE.Vector3(), UPY = new THREE.Vector3(0, 1, 0);
+function blow(q) { let i = 1; while (i < BLOW.length - 1 && q > BLOW[i][0]) i++; const a = BLOW[i - 1], b = BLOW[i]; let t = clamp((q - a[0]) / (b[0] - a[0]), 0, 1); if (i !== 3) t = t * t * (3 - 2 * t); for (let k = 0; k < 8; k++) KY[k] = lerp(a[k + 1], b[k + 1], t); return KY; }
+function staff(g, u, s, m, dt) {
+  const M = u.crookM, hit = s.whack && s.punch > 0; if (hit) { const K = blow(clamp(1 - s.punch, 0, 1)); SG.set(K[0], K[1], K[2]); SD.set(K[3], K[4], K[5]).normalize(); u.below = K[6]; }
+  else { const w = u.gw || 0, r = m === 'jump' ? 1 : (u.run || 0) * w, c = (u.c2 || 0) * w, G = V1.set(-.29, 1.04, .24 + .11 * c), D = V2.set(0, 1, -.03 - .20 * c).normalize(), bl = (1.04 - .05 * Math.max(0, c)) / D.y; G.lerp(V3.set(-.31, .90, .06 + .17 * c), r); D.lerp(V3.set(.04, .16, 1), r).normalize(); const k = Math.min(1, dt * 16); if (u.below === undefined) { SG.copy(G); SD.copy(D); u.below = bl; u.sg = G.clone(); u.sd = D.clone(); } SG.copy(u.sg.lerp(G, k)); SD.copy(u.sd.lerp(D, k)).normalize(); u.below = lerp(u.below, lerp(bl, .72, r), k); }
+  if (hit) { (u.sg || (u.sg = new THREE.Vector3())).copy(SG); (u.sd || (u.sd = new THREE.Vector3())).copy(SD); }
+  M.quaternion.setFromUnitVectors(UPY, SD); M.position.copy(SG).addScaledVector(SD, -u.below); g.updateWorldMatrix(false, true);
+  const gx = SG.x, gy = SG.y, gz = SG.z, dx = SD.x, dy = SD.y, dz = SD.z; PN.set(1, dz * .6, .25).addScaledVector(SD, -(dx + dz * dy * .6 + dz * .25)).normalize(); TG.set(gx, gy, gz).addScaledVector(PN, -.03); reach(g, u, -1, TG, PN, 1);
+  if (hit) { const e = clamp(Math.min(1 - s.punch, s.punch) * 7, 0, 1); PN.set(-1, -dz * .4, .2); PN.addScaledVector(SD, -PN.dot(SD)).normalize(); TG.set(gx - dx * .24, gy - dy * .24, gz - dz * .24).addScaledVector(PN, -.03); reach(g, u, 1, TG, PN, e); }
+}
 /** st: {v speed, mode} modes: idle walk sit drive talk punch down dance swim jump play ride carry */
 export function animPerson(g, dt, s) {
   const { J, o } = g.userData, u = g.userData, v = s.v || 0, m = s.mode || 'idle', moving = !BUSY[m], R = (n, x = 0, y = 0, z = 0) => { const r = J[n].rotation; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k; };
@@ -63,7 +82,8 @@ export function animPerson(g, dt, s) {
   else if (m === 'play') { R('armL', -.95, 0, -.35); R('armR', -.95, 0, .3); R('foreL', -1.15 + Math.sin(t * 9) * .04, 0, -.25); R('foreR', -1.05 + Math.sin(t * 11) * .04, 0, .2); bz = Math.sin(t * 1.6) * .08; bx = Math.sin(t * .8) * .1; R('legL', 0); R('legR', 0); R('shinL', 0); R('shinR', 0); }
   else if (m === 'jump') { R('legL', -.7); R('shinL', 1.1); R('legR', .15); R('shinR', .5); R('armL', -1.2, 0, .6); R('armR', -1.0, 0, -.6); R('foreL', -.4); R('foreR', -.4); }
   else { by = gait(u, o, dt, v, m === 'carry' ? 1 : 0); const { run, fast, wk: w, s2, c2 } = u, sk = o.skirt ? .7 : 1, br = Math.sin(t * 1.7) * .03; bx += (.02 + run * .09 + fast * .10) * w; bz = u.roll * .8; const ty = u.yaw * lerp(1.7, 2.1, run);
-    if (s.punch > 0) { const p = Math.sin(clamp(s.punch, 0, 1) * Math.PI); (J.armR.rotation.set(-1.55 * p - .4, 0, .2 * p), J.foreR.rotation.set(-1.4 * (1 - p), 0, 0)); R('armL', -.9, 0, -.1); R('foreL', -1.7); J.torso.rotation.y = .6 * p; }
+    if (s.punch > 0 && s.whack) { R('armL', -.3, 0, .06); R('foreL', -.4); J.torso.rotation.y = blow(clamp(1 - s.punch, 0, 1))[7]; bx += clamp(J.torso.rotation.y, -.2, .45) * .35; if (w < .3) { const f = Math.sin(clamp((1 - s.punch) * 1.15 - .1, 0, 1) * Math.PI), S = (n, x) => { J[n].rotation.x = lerp(J[n].rotation.x, x, Math.min(1, dt * 40) * f); }; S('legL', -.5); S('shinL', .42); S('legR', .3); S('shinR', .12); by -= .045 * f; } }
+    else if (s.punch > 0) { const p = Math.sin(clamp(s.punch, 0, 1) * Math.PI); (J.armR.rotation.set(-1.55 * p - .4, 0, .2 * p), J.foreR.rotation.set(-1.4 * (1 - p), 0, 0)); R('armL', -.9, 0, -.1); R('foreL', -1.7); J.torso.rotation.y = .6 * p; }
     else if (s.gun === 2) { const q = clamp(s.pitch || 0, -.7, .8); R('armR', -1.52 + q, 0, .06); R('foreR', -.05); hx = q * .4; }
     else if (s.gun) { R('armR', -.28, 0, .12); R('foreR', -.62); }
     else if (m === 'carry') { if (!u.held) { R('armL', -.95, 0, -.12); R('armR', -.95, 0, .12); R('foreL', -.75); R('foreR', -.75); } }
@@ -74,7 +94,7 @@ export function animPerson(g, dt, s) {
   if (!moving) { R('footL', m === 'swim' ? .7 : m === 'jump' ? .45 : 0); R('footR', m === 'swim' ? .7 : m === 'jump' ? .3 : 0); R('hips'); u.hipY = undefined; } if (!(s.punch > 0) && (!moving || POSED[m] || v < .1)) J.torso.rotation.y = damp(J.torso.rotation.y, 0, 12, dt); if (s.look !== undefined) hy = clamp(s.look, -1.1, 1.1);
   J.body.position.y = damp(J.body.position.y, by + (u.fall > .5 ? .18 : 0), moving ? lerp(14, 60, u.gw) : 14, dt); J.body.position.z = damp(J.body.position.z, m === 'swim' ? -.85 : 0, 10, dt); J.body.rotation.x = damp(J.body.rotation.x, m === 'swim' ? 1.3 : -1.5 * u.fall, 12, dt); J.torso.rotation.x = damp(J.torso.rotation.x, m === 'swim' ? 0 : bx, 9, dt); J.torso.rotation.z = damp(J.torso.rotation.z, bz, 9, dt); R('head', hx - bx * .7, hy - (moving ? J.torso.rotation.y + J.hips.rotation.y : 0) * (v > .1 ? .8 : 0), moving ? -bz * .8 : 0);
   if (s.gun && u.gunM && !(s.punch > 0)) { g.updateWorldMatrix(false, true); TG.set(0, s.gun === 2 ? -.17 : -.25, .02).applyMatrix4(u.gunM.matrixWorld); M1.copy(g.matrixWorld).invert(); TG.applyMatrix4(M1); TG.y -= .035; reach(g, u, 1, TG, PN.set(-.35, 1, 0).normalize(), Math.min(1, dt * 16)); }
-  u.gr = 0; u.held = m === 'carry' && carry(g, u, Math.min(1, dt * 14)); const fist = s.punch > 0 ? 1.15 : m === 'drive' || m === 'ride' ? .95 : s.gun ? .9 : u.held ? u.gr : (u.run || 0) * .55 * (u.gw || 0), gl = m === 'play' ? .35 : fist, gr = m === 'play' ? .35 : o.crook || o.axe || o.clarinet || s.gun ? 1.0 : fist; J.gripL.rotation.z = damp(J.gripL.rotation.z, -gl, 12, dt); J.gripR.rotation.z = damp(J.gripR.rotation.z, gr, 12, dt);
+  if (s.staff && u.crookM) staff(g, u, s, m, dt); u.gr = 0; u.held = m === 'carry' && carry(g, u, Math.min(1, dt * 14)); const fist = s.punch > 0 ? 1.15 : m === 'drive' || m === 'ride' ? .95 : s.gun ? .9 : u.held ? u.gr : (u.run || 0) * .55 * (u.gw || 0), gl = m === 'play' ? .35 : fist, gr = m === 'play' ? .35 : o.crook || o.axe || o.clarinet || s.gun || s.staff ? 1.0 : fist; J.gripL.rotation.z = damp(J.gripL.rotation.z, -gl, 12, dt); J.gripR.rotation.z = damp(J.gripR.rotation.z, gr, 12, dt);
 }
 
 // ---------- vehicles ----------
