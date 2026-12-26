@@ -38,7 +38,7 @@ const flash = (x, y, z) => puff(x, y, z, { n: 4, c: ['#fff3b0', '#ffc24a', '#cfc
 
 // ---------- where a bullet goes ----------
 const solid = (x, y, z) => W.room ? inside(x, y, z) : y < heightAt(x, z) || inside(x, y, z);
-export function sight(ax, ay, az, bx, by, bz) { const d = Math.hypot(bx - ax, by - ay, bz - az), n = Math.ceil(d / .6); for (let i = 1; i < n; i++) { const t = i / n; if (solid(lerp(ax, bx, t), lerp(ay, by, t), lerp(az, bz, t))) return false; } return true; }
+export function sight(ax, ay, az, bx, by, bz) { const d = Math.hypot(bx - ax, by - ay, bz - az), n = Math.ceil(d / .4); for (let i = 1; i < n; i++) { const t = i / n; if (solid(lerp(ax, bx, t), lerp(ay, by, t), lerp(az, bz, t))) return false; } return true; }
 const same = q => (q.room || null) === G.room, SIZE = { bear: [.95, 1.5], sheep: [.5, 1], dog: [.42, .8], chicken: [.28, .5], donkey: [.7, 1.5] };
 /** First thing on the ray: { t, q, k: 'npc' | 'beast' | 'car' | 'world' }. */
 export function ray(o, d, rng) {
@@ -68,9 +68,18 @@ function aimDir() { const s = Math.sin(G.cam.yaw), c = Math.cos(G.cam.yaw), cp =
 /** A thumb is less exact than a mouse: on touch the view turns to the nearest enemy close to the sight. */
 function assist(g) { let b = null, e = .34; for (const q of [...G.npcs.filter(n => n.foe && n.side !== 'ally' && !n.dead), ...G.beasts.filter(b => b.foe && !b.dead), ...(G.shots || []).filter(m => !m.gone)]) { const d = dist2(q, P); if (d > g.rng || q.hidden || !same(q)) continue; const a = Math.abs(angDiff(Math.atan2(q.x - P.x, q.z - P.z), G.cam.yaw)); if (a < e && sight(P.x, P.y + 1.6, P.z, q.x, q.y + 1, q.z)) { e = a; b = q; } } if (b) lookAt(b); }
 export function lookAt(q, h = q.hit && q.r ? .12 : q.k === 'bear' ? .75 : 1.15) { const c = G.cam; let { o } = aimDir(); c.yaw = Math.atan2(q.x - o[0], q.z - o[2]); ({ o } = aimDir()); c.yaw = Math.atan2(q.x - o[0], q.z - o[2]); c.pitch = Math.atan2(o[1] - q.y - h, Math.hypot(q.x - o[0], q.z - o[2])); c.idle = 0; }
+/** The shot leaves beside the shoulder. When a wall edge is in its way but the eyes have a clear line to the one being aimed at, it leaves from the eyes. */
+function peek(a, rng) {
+  if (ray(a.o, a.d, rng).k !== 'world') return a;
+  for (const q of [...G.npcs, ...G.beasts]) {
+    if (!q.foe || q.dead || q.hidden || q.side === 'ally' || !same(q) || dist2(q, P) > rng) continue; const at = h => [q.x, q.y + h, q.z], v = (o, t) => { const e = t.map((c, i) => c - o[i]), l = Math.hypot(...e) || 1; return e.map(c => c / l); };
+    for (const h of q.k ? [.75] : [1.15, 1.6]) { const w = v(a.o, at(h)); if (w[0] * a.d[0] + w[1] * a.d[1] + w[2] * a.d[2] < .9975) continue; const o = [P.x, P.y + 1.62, P.z], d = v(o, at(h)); if (ray(o, d, rng).q === q) return { o, d }; }
+  }
+  return a;
+}
 export function fire() {
   const w = G.weapons[G.weapon], g = GUNS[w]; if (!g || P.veh || P.swim || P.tumble > 0 || talking() || G.lock || G.over || G.time < next || reload > G.time) return; if (mags[w] === undefined) mags[w] = g.mag; if (mags[w] <= 0) return load(w); if (G.onAttack && G.onAttack()) return;
-  if (dev.touch) assist(g); mags[w]--; next = G.time + g.cd; lastShot = G.time; P.yaw = G.cam.yaw; const { o, d } = aimDir(), s = Math.sin(P.yaw), c = Math.cos(P.yaw), mz = [P.x + s * .95 - c * .16, P.y + 1.4 + d[1] * .7, P.z + c * .95 + s * .16], sp = g.spread * (aim ? .55 : 1) * (P.speed > 4 ? 1.7 : 1), hits = new Map();
+  if (dev.touch) assist(g); mags[w]--; next = G.time + g.cd; lastShot = G.time; P.yaw = G.cam.yaw; const { o, d } = peek(aimDir(), g.rng), s = Math.sin(P.yaw), c = Math.cos(P.yaw), mz = [P.x + s * .95 - c * .16, P.y + 1.4 + d[1] * .7, P.z + c * .95 + s * .16], sp = g.spread * (aim ? .55 : 1) * (P.speed > 4 ? 1.7 : 1), hits = new Map();
   for (let i = 0; i < g.pel; i++) { const q = d.map(v => v + (Math.random() + Math.random() - 1) * sp), l = Math.hypot(...q), e = q.map(v => v / l), r = ray(o, e, g.rng), p = [o[0] + e[0] * r.t, o[1] + e[1] * r.t, o[2] + e[2] * r.t]; if (i < 3) tracer(mz, p); if (r.k === 'world' && i < 4) puff(...p, { n: 2, c: ['#b9ab90', '#8a7f6a'], s: .9, z: .12, l: .45 }); if (r.q) { const h = hits.get(r.q.car || r.q) || { r, n: 0, e }; h.n += g.dmg * (1 - .5 * r.t / g.rng); hits.set(r.q.car || r.q, h); } }
   for (const [q, h] of hits) { const l = Math.hypot(h.e[0], h.e[2]) || 1, a = h.e[0] / l, b = h.e[2] / l; if (h.r.k === 'npc') wound(q, h.n, a, b); else if (h.r.k === 'beast') woundBeast(q, h.n, a, b); else if (h.r.k === 'mark') q.hit(h.n, a, b); else { q.hp -= h.n * .35; S.crash(3); if (q.driver && q.driver !== 'player') crime(1, null); } hit = G.time + .15; }
   bang(w); flash(...mz); G.cam.pitch = clamp(G.cam.pitch - g.kick, -.7, 1.2); G.shake = Math.max(G.shake || 0, g.kick * 3); heard(P.x, P.z); if (mags[w] <= 0) load(w); G.setWeapon();
