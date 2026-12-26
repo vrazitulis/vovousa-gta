@@ -44,7 +44,7 @@ const same = q => (q.room || null) === G.room, SIZE = { bear: [.95, 1.5], sheep:
 export function ray(o, d, rng) {
   let best = { t: rng, k: null }; const h2 = Math.hypot(d[0], d[2]) || 1e-6, test = (q, r, y0, y1, k) => { const dx = q.x - o[0], dz = q.z - o[2], t2 = (dx * d[0] + dz * d[2]) / h2; if (t2 < .2) return; const off = Math.abs(dx * d[2] - dz * d[0]) / h2; if (off > r) return; const t = Math.max(.1, t2 - Math.sqrt(r * r - off * off)) / h2, y = o[1] + d[1] * t, y2 = o[1] + d[1] * t2 / h2; if (t < best.t && Math.max(y, y2) > y0 && Math.min(y, y2) < y1) best = { t, q, k }; };
   for (const n of G.npcs) if (!n.hidden && !n.dead && !n.inVeh && same(n) && n.g.visible) test(n, .42, n.y, n.y + (n.down > 0 ? .6 : n.seat ? 1.45 : 1.85) * (n.g.scale.y || 1), 'npc');
-  for (const b of G.beasts) if (!b.hidden && !b.dead && same(b)) { const s = SIZE[b.k] || [.5, 1]; test(b, s[0], b.y, b.y + s[1], 'beast'); }
+  for (const b of G.beasts) if (!b.hidden && !b.dead && !b.mate && same(b)) { const s = SIZE[b.k] || [.5, 1]; test(b, s[0], b.y, b.y + s[1], 'beast'); }
   if (!G.room) for (const v of G.vehicles) if (v !== P.veh) for (const f of [-1, 0, 1]) test({ x: v.x + Math.sin(v.yaw) * v.T.len * f, z: v.z + Math.cos(v.yaw) * v.T.len * f, car: v }, v.T.r, v.y + .2, v.y + 1.5, 'car');
   for (const m of G.shots || []) if (!m.gone) test(m, m.r || .16, m.y, m.y + (m.h || .3), 'mark');
   for (let t = .5; t < best.t; t += .4) if (solid(o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t)) { best = { t, k: 'world' }; break; } return best;
@@ -98,7 +98,7 @@ function shootAi(n, dt) {
   if (!t) return n.post && Math.hypot(n.post[0] - n.x, n.post[1] - n.z) > 2 ? n.step(n.post[0], n.post[1], 3, dt) : 0;
   const d = dist2(n, t), R = n.range || (n.gun === 'sten' ? 18 : 30); if ((!f.los || d > R) && !n.hold) return stalk(n, f, t, dt); if (!f.los) return 0;
   n.yaw = dampAng(n.yaw, Math.atan2(t.x - n.x, t.z - n.z), 9, dt); n.aim = 1; f.cd -= 0; if (G.time > f.cd) { const st = n.gun === 'sten'; f.burst = f.burst > 0 ? f.burst - 1 : st ? 4 : 0; f.cd = G.time + (f.burst > 0 ? .12 : (st ? 1.5 : 1.7) + Math.random() * 1.1); const s = Math.sin(n.yaw), c = Math.cos(n.yaw), m = [n.x + s * .95, n.y + 1.38, n.z + c * .95], acc = (n.acc ?? .5) * clamp(1.15 - d / 48, .15, 1) * (t === P && P.speed > 5 ? .55 : 1) * (t === P && P.veh ? .6 : 1), h = Math.random() < acc && !(t === P && (talking() || G.cine)), o = h ? 0 : 1; tracer(m, [t.x + (Math.random() - .5) * 2.4 * o + s * 3 * o, t.y + 1.1 + (Math.random() - .3) * o, t.z + (Math.random() - .5) * 2.4 * o + c * 3 * o]); flash(...m); bang(n.gun || 'rifle', clamp(1 - d / 70, .1, .7)); if (h) { if (t === P) { hurt((n.dmg ?? 9) * (P.veh ? .5 : 1), n.why || 'a bullet'); } else wound(t, (n.dmg ?? 9) * 1.6, s, c, n); } }
-  if (!n.hold) { f.mv -= dt; if (f.mv < 0) { f.mv = 1.6 + Math.random() * 2.4; f.sx = pick([-1, 0, 0, 1]); } if (f.sx && !n.hold && G.time > (f.cd - .5)) { } else if (f.sx) { const a = n.yaw + Math.PI / 2 * f.sx, y = n.yaw; n.yaw = a; const v = n.step(n.x + Math.sin(a) * 3, n.z + Math.cos(a) * 3, 1.5, dt); n.yaw = y; n.slide = Math.PI / 2 * f.sx; return v; } } return 0;
+  if (!n.hold) { f.mv -= dt; if (f.mv < 0) { f.mv = 1.6 + Math.random() * 2.4; f.sx = pick([-1, 0, 0, 1]); } if (f.sx && !n.hold && G.time > (f.cd - .5)) { } else if (f.sx) { const a = n.yaw + Math.PI / 2 * f.sx, y = n.yaw, v = n.step(n.x + Math.sin(a) * 3, n.z + Math.cos(a) * 3, 1.5, dt); n.yaw = y; return v; } } return 0;
 }
 
 // ---------- bears at night ----------

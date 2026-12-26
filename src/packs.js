@@ -8,4 +8,6 @@ import './street.js';
 import './wear.js';
 import './fish.js';
 import './lamps.js';
+import './dog.js';
+import './sit.js';
 import './missions_e.js';
