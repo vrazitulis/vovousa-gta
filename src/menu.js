@@ -5,6 +5,7 @@ export const encore = m => Math.round((m.pay || 0) / 5);
 import { dist2 } from './util.js';
 import { MISSIONS, CAST, LETTERS, avail } from './missions.js';
 import { ui, el, fmt, dev } from './ui.js';
+import { openWear } from './wear.js';
 import { store, SLOTS, slot, saveSlot, dropSlot, freeSlot, slotsOk, snap, current, become, encode, decode, takeOver, reread, flush, clean, jobOf, jobAt } from './save.js';
 
 let api, stack = [], direct = false, answer = null; const top = () => stack[stack.length - 1];
@@ -66,6 +67,6 @@ export function title(s) { el('cont').hidden = !s; el('play').textContent = s ? 
 export const newGame = () => replace(null, worth(current()) ? 'Start a new game?' : '', 'You will be back in the square with an empty pocket.');
 export const pauseLine = () => trouble() || (G.mission ? 'Saved up to the start of this mission. If you leave now, it is offered again next time.' : 'The game saves by itself.');
 export function initMenu(a) {
-  api = a; for (const b of document.querySelectorAll('[data-back]')) b.onclick = back; el('pjobs').onclick = () => openJobs(); el('psave').onclick = el('tload').onclick = openSaves; el('stake').onclick = () => { takeOver(); saves(); }; el('sother').onclick = reread; el('scopy').onclick = copyCode; el('sfile').onclick = saveFile; el('sload').onclick = () => loadCode(el('code').value); el('sopen').onclick = () => el('sinput').click();
+  api = a; for (const b of document.querySelectorAll('[data-back]')) b.onclick = back; el('pjobs').onclick = () => openJobs(); el('pwear').onclick = () => { openWear(); show('wear'); }; el('psave').onclick = el('tload').onclick = openSaves; el('stake').onclick = () => { takeOver(); saves(); }; el('sother').onclick = reread; el('scopy').onclick = copyCode; el('sfile').onclick = saveFile; el('sload').onclick = () => loadCode(el('code').value); el('sopen').onclick = () => el('sinput').click();
   el('sinput').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; loadCode(f.size < 1e6 ? await f.text() : '-'); };
 }
