@@ -12,4 +12,5 @@ import './dog.js';
 import './sit.js';
 import './ktel.js';
 import './glendi.js';
+import './xmas.js';
 import './missions_e.js';

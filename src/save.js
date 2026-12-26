@@ -77,7 +77,7 @@ let sig = '', soon = 0, since = 0, shown = -1e9, was = {}, warned = false, from 
 const sign = () => { shown = performance.now(); const e = el('saved'); e.classList.add('show'); clearTimeout(sign.t); sign.t = setTimeout(() => e.classList.remove('show'), 1800); };
 /** Saves if anything has changed. show: 1 always shows the sign, 0 only now and then. */
 export function flush(show = 0, force = false) {
-  if (off || !live) return false; since = 0; const s = snap(), k = JSON.stringify({ ...s, at: 0, play: 0, t: 0 }); if (k === sig && !force) return true; putPrefs(); const ok = putAuto(s, force === 'mine'); if (ok) { sig = k; if (show || performance.now() - shown > 3e5) sign(); }
+  putPrefs(); if (off || !live) return false; since = 0; const s = snap(), k = JSON.stringify({ ...s, at: 0, play: 0, t: 0 }); if (k === sig && !force) return true; const ok = putAuto(s, force === 'mine'); if (ok) { sig = k; if (show || performance.now() - shown > 3e5) sign(); }
   if (!warned && G.play > from + 15 && (store.stale || store.mode !== 'full')) { warned = true; ui.help(store.stale ? 'This game has also been played *in another tab*. Autosave is off here. The pause menu can turn it back on.' : store.mode === 'cookie' ? 'Browser storage is blocked or full, so only a small automatic save works here.' : 'This browser or viewer *does not let the game save*. Copy a save code from the pause menu before you close it.', 11); } return ok;
 }
 G.save = () => flush(1);
@@ -90,7 +90,7 @@ export const takeOver = () => { store.stale = false; warned = false; return flus
 /** Set by the menu when the player picks a quality; the automatic one is not kept. */
 export const setPref = (k, v) => { prefs[k] = v; };
 function putPrefs() { const p = JSON.stringify({ ...prefs, mute: isMuted(), first: G.cam.first ? 1 : 0, st: radio.st }); if (p !== putPrefs.l) try { ls && ls.setItem(PREFS, p); putPrefs.l = p; } catch { } }
-export function loadPrefs() { try { const p = JSON.parse(ls && ls.getItem(PREFS)) || {}; if ([0, 1, 2].includes(p.q)) prefs.q = p.q; if ([0, 1, 2].includes(p.vo)) prefs.vo = p.vo; setMute(!!p.mute); G.cam.first = p.first ? 1 : 0; if (STATIONS[p.st]) radio.st = p.st; } catch { } return prefs; }
+export function loadPrefs() { try { const p = JSON.parse(ls && ls.getItem(PREFS)) || {}; if ([0, 1, 2].includes(p.q)) prefs.q = p.q; if ([0, 1, 2].includes(p.vo)) prefs.vo = p.vo; if (p.winter) prefs.winter = 1; if (p.tip) prefs.tip = 1; setMute(!!p.mute); G.cam.first = p.first ? 1 : 0; if (STATIONS[p.st]) radio.st = p.st; } catch { } return prefs; }
 
 // ---------- putting it back ----------
 /** 1943: its own missions, weapons and place, kept in one corner of the save. on: the player is there now. */

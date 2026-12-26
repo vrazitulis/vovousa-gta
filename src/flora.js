@@ -1,6 +1,6 @@
 // The forest (every tree from the 1 m canopy model), undergrowth, grass and river boulders.
 import { THREE, clamp, lerp, rng, hash2, TAU } from './util.js';
-import { T } from './gfx.js';
+import { T, winter } from './gfx.js';
 import { W, B, heightAt, waterAt, surfAt, normalAt, inPoly } from './world.js';
 
 const SW = { uTime: W.uniforms.uTime, uC: { value: new THREE.Vector2(1e9, 0) }, uR: { value: 70 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
@@ -45,7 +45,7 @@ export function leafMat({ key = '', ...o } = {}) {
       vec3 ip=instanceMatrix[3].xyz;float hh=length(instanceMatrix[1].xyz);float gust=sin(uTime*.55+ip.x*.013+ip.z*.017)*.5+.5;float bn=position.y*position.y*(.35+gust)*.10*sin(uTime*1.25+ip.x*.2+ip.z*.13);transformed.x+=bn*.09;transformed.z+=bn*.05;
       if(ao.y>0.){float fl=sin(uTime*3.1+position.x*23.+position.y*31.+ip.x)*.35+sin(uTime*5.3+position.z*37.+ip.z)*.2;transformed.y+=fl*.0045*ao.y*(.4+gust)*min(1.,14./hh);}
       #endif`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define TW ${im.width}.\n#define TH ${im.height}.\nvarying vec3 vAo;uniform sampler2D uBark;uniform vec3 uSunV;`).replace('#include <map_fragment>', FOL).replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define TW ${im.width}.\n#define TH ${im.height}.\nvarying vec3 vAo;uniform sampler2D uBark;uniform vec3 uSunV;`).replace('#include <map_fragment>', FOL).replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;' + (key === 'g' ? '' : winter.on ? '{vec3 sw=inverseTransformDirection(normal,viewMatrix);if(vAo.y>=0.)diffuseColor.rgb=mix(diffuseColor.rgb*.8,vec3(.72,.77,.85),smoothstep(.0,.85,sw.y)*.66);}' : '')).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       #if NUM_DIR_LIGHTS>0
       if(vAo.y>=0.){float bk=pow(max(dot(-geometryViewDir,directionalLights[0].direction),0.),3.);float wr=max(0.,.5-.5*dot(normal,directionalLights[0].direction));reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.15,1.2,.45)*directionalLights[0].color*(bk*.30+wr*.10)*vAo.x*RECIPROCAL_PI;}
       #endif`); }; m.customProgramCacheKey = () => 'leaf' + key; return m;
@@ -69,7 +69,7 @@ function impMat() {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vF;varying vec3 vK;uniform sampler2D iC,iN;vec4 cc;vec3 nn;').replace('#include <map_fragment>', `
       float bf=smoothstep(.25,.75,vF.w);vec4 c0=texture2D(iC,vF.xz),c1=texture2D(iC,vF.yz);cc=mix(c0,c1,bf);nn=mix(texture2D(iN,vF.xz).rgb,texture2D(iN,vF.yz).rgb,bf)*2.-1.;
       vec2 tx=vec2(length(dFdx(vF.xz)*vec2(${AZ * CW}.,${CH * 6}.)),length(dFdy(vF.xz)*vec2(${AZ * CW}.,${CH * 6}.)));cc.a*=1.+.22*max(0.,log2(max(tx.x,tx.y)));
-      diffuseColor=vec4(cc.rgb*cc.rgb*(.72+.5*fract(vK.z*7.))*mix(vec3(.92,1.02,.86),vec3(1.16,1.04,.84),fract(vK.z*3.3)),cc.a);`).replace('#include <normal_fragment_begin>', 'vec3 wn=normalize(vec3(nn.x*vK.y+nn.z*vK.x,nn.y,-nn.x*vK.x+nn.z*vK.y));vec3 normal=normalize((viewMatrix*vec4(wn,0.)).xyz);vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      diffuseColor=vec4(cc.rgb*cc.rgb*(.72+.5*fract(vK.z*7.))*mix(vec3(.92,1.02,.86),vec3(1.16,1.04,.84),fract(vK.z*3.3)),cc.a);`).replace('#include <normal_fragment_begin>', 'vec3 wn=normalize(vec3(nn.x*vK.y+nn.z*vK.x,nn.y,-nn.x*vK.x+nn.z*vK.y));vec3 normal=normalize((viewMatrix*vec4(wn,0.)).xyz);vec3 nonPerturbedNormal=normal;' + (winter.on ? 'diffuseColor.rgb=mix(diffuseColor.rgb*.8,vec3(.72,.77,.85),smoothstep(.0,.85,wn.y)*.66);' : '')).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       #if NUM_DIR_LIGHTS>0
       {float bk=pow(max(dot(-geometryViewDir,directionalLights[0].direction),0.),3.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.15,1.2,.45)*directionalLights[0].color*bk*.22*RECIPROCAL_PI;}
       #endif`); }; return m;
@@ -108,6 +108,7 @@ export function buildGrass(scene) {
 }
 const GU = { value: 40 };
 export function updateGrass(x, z, force) {
+  if (winter.on) { grass.visible = fern.visible = false; return; } // under the snow
   if (!force && Math.hypot(x - GR.x, z - GR.z) < 4) return; GR.x = x; GR.z = z; const q = W.lodScale || 1, R = GU.value = q > .9 ? 52 : q > .7 ? 38 : 26, s = q > .7 ? .72 : .95, cap = q > .9 ? GN : q > .7 ? 8000 : 2600; let n = 0, f = 0;
   for (let i = Math.floor((x - R) / s); i <= (x + R) / s; i++) for (let j = Math.floor((z - R) / s); j <= (z + R) / s; j++) { const h = hash2(i, j), px = (i + h) * s, pz = (j + hash2(j, i)) * s; if ((px - x) ** 2 + (pz - z) ** 2 > R * R || surfAt(px, pz) || surfAt(px + 1.1, pz) || surfAt(px, pz + 1.1) || surfAt(px - 1.1, pz) || surfAt(px, pz - 1.1)) continue; const y = heightAt(px, pz); if (waterAt(px, pz) > y - 1.0) continue; const gx = (px - B.x0) / 8 | 0, gz = (pz - B.z0) / 8 | 0, w = gx < 0 || gz < 0 || gx > 511 || gz > 511 ? 0 : dens[gz * 512 + gx], k = hash2(i * 3, j);
     if (w >= 1 && k < .07 && h < .5 && w > 2 && f < FN) { DD.position.set(px, y - .04, pz); DD.rotation.set(0, h * 40, 0); DD.scale.setScalar(.35 + k * 4.5); DD.updateMatrix(); fern.setMatrixAt(f, DD.matrix); fern.setColorAt(f++, CC.setRGB(.42 + h * .4, .5 + h * .3, .4)); continue; } if (n >= cap || h > (w >= 2 ? .13 : w ? .4 : .93)) continue;
