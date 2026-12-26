@@ -43,7 +43,17 @@ Code that has its own state to keep registers it: `persist.name = { get: () => j
 
 ### Voices
 
-About 1,600 lines are spoken: the dialogue, what people call out in the street, and the sellers' loudspeakers. Each character has a voice of their own. They were made beforehand with [Piper](https://github.com/OHF-Voice/piper1-gpl), a text-to-speech program, and are loaded in small packs when needed, so no text is sent anywhere. Lines that change with the situation (names, prices) are mumbled instead. The pause menu turns the voices down or off. Greek and Aromanian words inside English sentences are pronounced by rule and are not always right.
+About 1,900 lines are spoken: the dialogue, what people call out in the street, the sellers' loudspeakers and the presenters on the radio. Each character has a voice of their own, a blend of several voices of [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), an open text-to-speech model. The lines were made beforehand (`tools/art/lines.cjs` collects them, `tools/art/voices.py` speaks them) and are loaded in small packs when needed, so no text is sent anywhere. Lines that change with the situation (names, prices) are mumbled instead. The pause menu turns the voices down or off. Greek and Aromanian words inside English sentences are pronounced by rule and are not always right.
+
+### Life in the village
+
+- **Weather:** clouds, showers, thunder and morning mist come and go. Roads get wet, umbrellas go up, and people have opinions about it.
+- **Hours:** people go out at different times of the day, and in the evening the tables on the square fill up.
+- **Radio:** four stations with recorded instruments, each with a presenter. Radio Pindos reads the news, and some of it is about you.
+- **In the lanes:** now and then somebody needs help right away: a bag thief, a grandmother with ten kilos of flour, tourists, a goat with a telephone.
+- **Your grandfather's house:** the ruin in the old quarter can be rebuilt in four steps. Mastro-Kitsos stands in front of it and takes cash. Later it earns rent.
+- **Finished missions** can be played again from the job list for a fifth of the pay.
+- **Wardrobe** (pause menu): clothes that missions earn you. **Take a photo** (pause menu) stops time and lets you walk round with the camera.
 
 ### Bears and guns
 
@@ -166,8 +176,8 @@ The way the clarinet plays was measured on old recordings: *Skaros* by Kitsos Ha
 | [0 A.D.](https://play0ad.com) by Wildfire Games | animals (`data/animals.*`, `tex/animals.webp`), and the source images for the ground, stone, roof, bark and leaf textures in `tex/` | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), modified |
 | [MakeHuman](https://static.makehumancommunity.org/about/license.html) core assets | villagers (`data/people.*`, `tex/people*`) | CC0 |
 | [tonejs-instruments](https://github.com/Makefully-Studios/tonejs-instruments) samples, from the npm packages `tonejs-instrument-*-mp3` | radio (`data/band.mp3`) | MIT, as stated by the packages |
-| Piper voice [en_US-libritts_r](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/libritts_r/medium), trained on LibriTTS-R | most voices (`data/voice/`) | CC BY 4.0 |
-| Piper voices [el_GR-rapunzelina](https://huggingface.co/rhasspy/piper-voices/tree/main/el/el_GR/rapunzelina/medium) and [de_DE-thorsten](https://huggingface.co/rhasspy/piper-voices/tree/main/de/de_DE/thorsten/medium) | Greek and Aromanian lines; the soldiers of 1943 | CC0 |
+| [Kokoro-82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M), text-to-speech model | all voices except the German ones (`data/voice/`) | Apache 2.0 |
+| Piper voice [de_DE-thorsten](https://huggingface.co/rhasspy/piper-voices/tree/main/de/de_DE/thorsten/medium) | lines in German | CC0 |
 | Copernicus Sentinel-2 | ground colour, map | contains modified Copernicus Sentinel data 2024–2025 |
 
 The files derived from 0 A.D. art are shared under the same CC BY-SA 3.0 licence. `data/world.json` is derived from OpenStreetMap and is available under the [ODbL](https://opendatacommons.org/licenses/odbl/). [Three.js](https://threejs.org) is bundled in `lib/` (MIT).

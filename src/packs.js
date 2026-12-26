@@ -3,4 +3,8 @@ import './missions_a.js';
 import './missions_b.js';
 import './missions_c.js';
 import './missions_d.js';
+import './home.js';
+import './street.js';
+import './wear.js';
+import './fish.js';
 import './missions_e.js';

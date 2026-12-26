@@ -1,9 +1,9 @@
 // Everyday clutter that moves: parked cars along the lanes and hens in the yards.
 import { TAU, dist2, rng, pick } from './util.js';
-import { W, B, HW, heightAt, waterAt, normalAt, collide, inPoly, free } from './world.js';
+import { W, B, HW, heightAt, waterAt, normalAt, collide, inPoly, free, sky } from './world.js';
 import { collideTrees, houses, props } from './village.js';
 import { Vehicle } from './actors.js';
-import { G, Beast } from './game.js';
+import { G, P, Beast, Npc } from './game.js';
 import { S } from './audio.js';
 
 const OWN = ['the baker', 'the vet', 'a cousin from Metsovo', 'the president’s nephew', 'Yiayia Vasilo’s son', 'the forestry co-op', 'the man who fixes the mill', 'somebody from Grevena', 'the priest’s brother-in-law', 'Kyria Evlampia', 'the postman', 'the last teacher', 'an uncle in Volos', 'the clarinet repairman', 'the Agricultural Bank'];
@@ -32,3 +32,20 @@ export function buildFlocks(scene, extra = [], want = 19) {
   for (const [x, z] of at) { const c = free(x, z, 1.2), k = 4 + (r() * 3 | 0); for (let i = 0; i < k; i++) { const a = r() * TAU, d = .8 + r() * 3, p = free(c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, .3), cock = i === 0; new Beast(scene, 'chicken', p.x, p.z, { home: { x: c.x, z: c.z }, col: cock ? 3 : r() * 3 | 0, s: cock ? 1.28 : 1, cock }); n++; } } return n;
 }
 let crowT = 6; export function crow(dt, P, night) { crowT -= dt; if (crowT > 0) return; crowT = 14 + Math.random() * 26; if (night > .6) return; let b = null, bd = 75; for (const q of G.beasts) if (q.cock) { const d = dist2(q, P); if (d < bd) { bd = d; b = q; } } if (b) S.crow(1 - bd / 85); }
+
+// ---------- the day in the village ----------
+// Who is out and about when: early birds, people with the shopping, the quiet hours after lunch, the evening stroll. Hours past 24 run into the night.
+const OUT = [[6.4, 13.6], [8, 13.9, 17.2, 21.5], [9.5, 14.2, 18, 23.2], [7.2, 20.4], [17.6, 24.6], [10, 13.5, 16.8, 22.4]], EVE = [18.2, 24.8]; let folk = [], eve = [], dayT = 0, first = 1;
+const on = (h, L) => { for (let i = 0; i < L.length; i += 2) if (h >= L[i] && h < L[i + 1]) return true; return false; };
+/** Nobody appears or vanishes in front of the player: far away, or behind the camera and not close. */
+const unseen = (x, z) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); return d > 120 || d > 26 && dx * Math.sin(G.cam.yaw) + dz * Math.cos(G.cam.yaw) < -d * .25; };
+export function buildDay(scene) {
+  folk = G.npcs.filter(n => !n.id && n.state === 'walk' && !n.ai); const L = [['old', 3, 0, { cap: '#4a4a40' }], ['man', 3, 2, { top: '#4f6f9a' }], ['woman', 1, 3, { top: '#a8763a', skirt: '#33333c' }], ['old', 2, 2, {}]];
+  for (const [look, t, i, over] of L) { const s = props.tables[t] && props.tables[t].seats[i]; if (!s) continue; const n = new Npc(scene, { look, x: s.x, z: s.z, yaw: s.h, over, seat: { y: heightAt(s.x, s.z) }, mode: 'sit', hidden: true }); eve.push(n); }
+}
+export function dayLife(dt) {
+  if ((dayT -= dt) > 0 || W.room) return; dayT = .8; const h = sky.t < 5 ? sky.t + 24 : sky.t, busy = G.mission && G.mission.m.id === 'panigyri';
+  for (let i = 0; i < folk.length; i++) { const n = folk[i], want = on(h, OUT[i % OUT.length]); if (n.down > 0 || n.state !== 'walk' || n.hidden === !want) continue; if (!want) { if (first || unseen(n.x, n.z)) n.hidden = true; continue; }
+    for (let k = 0; k < 6; k++) { const b = houses[Math.random() * houses.length | 0], d = b.door; if (!d || b.k !== 'house' || Math.hypot(d.x - 50, d.z + 20) > 260 || !(first || unseen(d.x, d.z))) continue; const p = free(d.x + d.nx, d.z + d.nz, .4); n.x = p.x; n.z = p.z; n.y = heightAt(p.x, p.z); n.yaw = Math.atan2(d.nx, d.nz); n.node = n.prev = undefined; n.hidden = false; break; } }
+  for (const n of eve) { const want = on(h, EVE) && !busy; if (n.hidden === want && (first || unseen(n.x, n.z) || busy)) n.hidden = !want; } first = 0;
+}
