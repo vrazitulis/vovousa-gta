@@ -23,7 +23,7 @@ let special = null, painted = false, idle = 0;
 const PLACES = [[37, -97, 'school'], [-43, 72, 'church'], [35, 32, 'kafeneio']]; // the kafeneio is La Pounti: the slate house between the square and the river
 function kinds() { if (special) return special; special = new Map(); const set = (b, k) => b && special.set(b, k), near = (x, z) => houses.filter(h => h.k === 'house' && Math.hypot(h.cx - x, h.cz - z) < 9).sort((a, b) => Math.hypot(a.cx - x, a.cz - z) - Math.hypot(b.cx - x, b.cz - z))[0];  set(nearest(-120, 40), 'clinic'); for (const [x, z, k] of PLACES) set(near(x, z), k); for (const h of houses) if (HOTEL(h)) set(h, 'hotel'); return special; }
 /** Somebody lives there (home), they are out (away), or nobody has for thirty years (ruin). */
-export const life = b => { const k = kind(b); if (k !== 'house') return k === 'shed' ? 'away' : 'home'; const q = rng((b.s ^ 0x2f6b) >>> 0)(); return q < .5 ? 'home' : W.past || q < .88 ? 'away' : 'ruin'; };
+export const life = b => { if (b.mine) return 'away'; const k = kind(b); if (k !== 'house') return k === 'shed' ? 'away' : 'home'; const q = rng((b.s ^ 0x2f6b) >>> 0)(); return q < .5 ? 'home' : W.past || q < .88 ? 'away' : 'ruin'; };
 export const kind = b => W.past ? b.k === 'church' || b.k === 'shed' ? b.k : b.old && b.old.chapel ? (b.cz < -500 ? 'chapel' : 'church') : Math.hypot(b.cx - 37, b.cz + 97) < 9 ? 'school' : 'house' : (b.k !== 'house' && b.k !== 'shed' && b.k) || (b.look && b.look.build && b.look.build.name === 'school' && 'school') || kinds().get(b) || b.k;
 /** The two rooms of the guesthouse that stand open to the courtyard; nothing is generated for them. */
 const natives = () => { if (native) return native; native = new Map(); for (const r of W.rooms || []) { const b = houses.filter(HOTEL).sort((a, c) => Math.hypot(a.cx - r.c[0], a.cz - r.c[1]) - Math.hypot(c.cx - r.c[0], c.cz - r.c[1]))[0]; if (b) native.set(b, r); } return native; };
@@ -92,15 +92,17 @@ function open(b) {
   let k = kept.find(q => q.b === b); if (!k) { const p = plan(b), g = build(p, dev.touch); g.position.set(p.w.wx, p.y, p.w.wz); g.rotation.y = p.th; g.updateMatrixWorld(true); g.traverse(q => q.layers.set(1)); scene.add(g); kept.unshift(k = { b, p, g, at: new Place(p) }); while (kept.length > 2) close(kept.pop()); } else { kept.splice(kept.indexOf(k), 1); kept.unshift(k); } k.g.visible = true; return k;
 }
 function close(k) { scene.remove(k.g); k.g.userData.dispose(); }
+/** A few steps on from the door, as far as the way is clear, so that the camera has room behind him. */
+function stepOn(max) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw), q = { x: 0, z: 0, y: P.y }; let x = P.x, z = P.z, y = P.y; for (let d = .2; d <= max; d += .2) { const X = q.x = P.x + s * d, Z = q.z = P.z + c * d, g = groundAt(X, Z, y + .5); collide(q, .42, g); if (Math.hypot(q.x - X, q.z - Z) > .01 || Math.abs(g - y) > .12 || waterAt(X, Z) > g - .1) break; x = X; z = Z; y = q.y = g; } P.x = x; P.z = z; P.y = y; }
 function into(b) {
   const n = natives().get(b); if (n) { const s = spot(b, 'door'); Object.assign(P, { x: s.x, z: s.z, y: s.y, yaw: s.yaw, vx: 0, vz: 0, vy: 0, swim: false, ground: true }); G.cam.yaw = s.yaw; G.snap = 1; watch(); return; }
-  live = open(b); W.room = live.at; G.room = b; const s = live.p.spots.door; Object.assign(P, { x: s.x, z: s.z, y: s.y, yaw: s.yaw, vx: 0, vz: 0, vy: 0, swim: false, ground: true, speed: 0 }); G.cam.yaw = s.yaw; G.cam.pitch = .16; G.cam.first = 0; G.snap = 1; cam.layers.set(1); both(G.hero); mood(); if (!cur) { cur = b; arrive(b); }
+  live = open(b); W.room = live.at; G.room = b; const s = live.p.spots.door; Object.assign(P, { x: s.x, z: s.z, y: s.y, yaw: s.yaw, vx: 0, vz: 0, vy: 0, swim: false, ground: true, speed: 0 }); stepOn(1.4); G.cam.yaw = s.yaw; G.cam.pitch = .16; G.cam.first = 0; G.snap = 1; cam.layers.set(1); both(G.hero); mood(); if (!cur) { cur = b; arrive(b); }
 }
 function arrive(b) { let n = 0; for (const [it, q] of puts) if (q === b) { show(it, true); n++; } if (live) moveIn(b, live, rooms, n); const t = title(b, kind(b)); if (t && !natives().has(b)) ui.zone(t[0], t[1]); for (const f of rooms.onEnter) f(b); }
 function depart() { const b = cur; cur = null; moveOut(); for (const [it, q] of puts) if (q === b) show(it, false); for (const f of rooms.onLeave) f(b); }
 /** Drops the interior without moving anybody: used by leave() and when a mission or an arrest carries the player off. */
 function drop() { if (live) { live.g.visible = false; live = null; } W.room = null; G.room = null; cam.layers.set(0); G.snap = 1; calm(); if (cur) depart(); }
-function outside(b) { const w = way(b); drop(); Object.assign(P, { x: w.x, z: w.z, y: groundAt(w.x, w.z, w.y + .5), yaw: w.yaw, vx: 0, vz: 0, vy: 0, ground: true }); G.cam.yaw = w.yaw; G.cam.pitch = .18; }
+function outside(b) { const w = way(b); drop(); Object.assign(P, { x: w.x, z: w.z, y: groundAt(w.x, w.z, w.y + .5), yaw: w.yaw, vx: 0, vz: 0, vy: 0, ground: true }); stepOn(2.6); G.cam.yaw = w.yaw; G.cam.pitch = .18; }
 const creak = () => { tone(190 + Math.random() * 60, .32, .05, 'sawtooth', 120); setTimeout(() => tone(260, .22, .035, 'sawtooth', 170), 150); setTimeout(() => { noise(.09, .28, 240, .8); tone(84, .1, .2, 'sine', 50); }, 380); };
 /** Fades out, runs f in the dark and fades in again. Immediate while fast-forwarding. */
 function through(f) { if (quiet.on) { f(); return Promise.resolve(true); } if (trans) return trans.done; creak(); const e = document.getElementById('fade'); e.style.transition = 'opacity .16s'; e.classList.add('on'); G.door = 1; P.vx = P.vz = 0; const t = trans = { t: 0, f }; return t.done = new Promise(r => t.res = r); }

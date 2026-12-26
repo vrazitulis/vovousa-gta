@@ -19,6 +19,12 @@ async function start(e, { gain = 1, pan = 0, tin = 0, talk = 0 }) {
   to(g); if (pan && C.createStereoPanner) { const p = C.createStereoPanner(); p.pan.value = clamp(pan, -.8, .8); to(p); } n.connect(out); const rec = { s, g }; LIVE.add(rec); if (talk) { talkNow.src = rec; setDuck(.35); }
   s.onended = () => { LIVE.delete(rec); if (talk && talkNow && talkNow.my === my) { talkNow = null; setDuck(1); } }; s.start();
 }
+/** A presenter on the radio: got(seconds) once it starts (0 if there is no recording), end() when it is over. */
+let air = null; export async function onAir(who, text, got, end) {
+  offAir(); const bus = audioBus(), my = air = {}; const e = speech.on ? find([who], text) : null; if (!e || !bus) { got(0); return; } let b; try { b = await bus.C.decodeAudioData((await pack(e[0])).slice(e[1], e[1] + e[2])); } catch { got(0); return; } if (air !== my) return;
+  const { C, out } = bus, s = C.createBufferSource(), g = C.createGain(), h = C.createBiquadFilter(), p = C.createBiquadFilter(); s.buffer = b; h.type = 'highpass'; h.frequency.value = 190; p.type = 'peaking'; p.frequency.value = 2400; p.gain.value = 4; g.gain.value = .8 * speech.vol; s.connect(h).connect(p).connect(g).connect(out.duck || out); my.s = s; s.onended = () => { if (air === my) { air = null; end(); } }; got(b.duration); s.start(C.currentTime + .25);
+}
+export function offAir() { const a = air; air = null; if (a && a.s) try { a.s.stop(); } catch { /* over */ } }
 const can = () => speech.on && speech.ready && !quiet.on && !!audioBus();
 /** A line of dialogue, close up. who: id in the cast, or nothing; hz: pitch of the speaker. False if there is no recording. */
 export function line(who, hz, text) { stopLine(); if (!speech.ready) return false; const e = find([...(who ? [who] : []), hz < 185 ? 'm' : 'f'], text); if (!e || !can()) return false; spoken.t0 = performance.now(); start(e, { talk: 1 }); return true; }
