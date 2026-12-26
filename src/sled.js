@@ -2,13 +2,14 @@
 import { THREE, MB, VMAT, pick, dist2, clamp, damp, dampAng } from './util.js';
 import { W, sky, heightAt, groundAt, waterAt, surfAt, normalAt, collide, free } from './world.js';
 import { winter } from './gfx.js';
+import { collideTrees } from './flora.js';
 import { G, P, input, puff, hurt, warp, persist } from './game.js';
 import { animPerson } from './actors.js';
 import { S } from './audio.js';
 import { ui, bark, tk, talking } from './ui.js';
 import { packs } from './missions.js';
 
-const RUNS = [['far', 'the far bank', -256, 168], ['inn', 'the guesthouse meadow', -304, 72], ['long', 'the long one', 392, -480]];
+const RUNS = [['square', 'the slope to the square', 328, -152], ['river', 'the short way to the river', 372, 112], ['long', 'the long one', 614, 288]]; // three open slopes: a steady hand finds a way down between the trees
 const best = {}; persist.sled = { get: () => Object.keys(best).length ? { ...best } : undefined, set: q => { for (const [k] of RUNS) if (q && +q[k] > 0) best[k] = clamp(Math.round(+q[k]), 1, 9999); } };
 const SEE = ['_(crosses himself)_', '_(holds up a hand: nine out of ten)_', '_(recognises the tray)_', '_(moves one step to the left, without looking up)_'];
 const trays = [], nr = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q1 = new THREE.Quaternion(), hit = { x: 0, z: 0 }; let me = null, again = null, told = false, scene = null, air = 0, spray = 0, was = 0;
@@ -32,9 +33,9 @@ function slide(dt) {
   const m = me; if (!m) { G.sit = null; return; } if (G.mission || P.veh || G.over || G.heat > 0 || P.hurtT > .9 || Math.hypot(P.x - (m.x ?? P.x), P.z - (m.z ?? P.z)) > 3) { off(0); return; } const [ix, iy] = talking() || G.lock ? [0, 0] : input(), jump = G.keys.Space || G.touch.jump;
   let v = Math.hypot(m.vx, m.vz); const s = surfAt(P.x, P.z), hard = s === 1 || s > 1 && s !== 3; if (!m.off) {
     const e = 1.2, gx = (heightAt(P.x + e, P.z) - heightAt(P.x - e, P.z)) / (2 * e), gz = (heightAt(P.x, P.z + e) - heightAt(P.x, P.z - e)) / (2 * e), n = 1 + gx * gx + gz * gz; m.vx -= 9.8 * gx / n * dt; m.vz -= 9.8 * gz / n * dt; const r = -ix * 1.45 * Math.min(1, v / 4) * dt, c = Math.cos(r), q = Math.sin(r), x = m.vx * c + m.vz * q; m.vz = m.vz * c - m.vx * q; m.vx = x;
-    if (iy > .3 && v < 2.2) { m.vx += Math.sin(m.a) * 3.2 * dt; m.vz += Math.cos(m.a) * 3.2 * dt; } /* pushes with both hands */ v = Math.hypot(m.vx, m.vz); const f = (.85 + .0115 * v * v + (hard ? 1.9 : 0) + (iy < -.3 ? 5.5 : 0) + Math.abs(ix) * .5) * dt, k = Math.max(0, 1 - f / Math.max(v, .01)); m.vx *= k; m.vz *= k; v *= k;
+    if (iy > .3 && v < 2.2) { m.vx += Math.sin(m.a) * 3.2 * dt; m.vz += Math.cos(m.a) * 3.2 * dt; } /* pushes with both hands */ v = Math.hypot(m.vx, m.vz); const f = (.75 + .0115 * v * v + (hard ? .5 : 0) + (iy < -.3 ? 5.5 : 0) + Math.abs(ix) * .25) * dt, k = Math.max(0, 1 - f / Math.max(v, .01)); m.vx *= k; m.vz *= k; v *= k;
     if (v > .9) m.a = dampAng(m.a, Math.atan2(m.vx, m.vz), 7, dt); else m.a -= ix * 1.6 * dt; if ((spray -= dt) < 0 && v > 2.5) { spray = .035; const w = iy < -.3 ? 3 : 1; puff(P.x - Math.sin(m.a) * .4, m.y + .08, P.z - Math.cos(m.a) * .4, { n: w, c: ['#ffffff', '#e6edf6'], s: .8 + v * .05, z: .06 + v * .005, l: .5, vy: .7 + v * .05, g: 5, r: .5 }); } }
-  const x0 = P.x, z0 = P.z; hit.x = P.x + m.vx * dt; hit.z = P.z + m.vz * dt; const h = collide(hit, .42, m.y + .3); let bang = 0; if (h.hit) { const vn = -(m.vx * h.x + m.vz * h.z); if (vn > 0) { bang = vn; m.vx += h.x * vn * 1.15; m.vz += h.z * vn * 1.15; } }
+  const x0 = P.x, z0 = P.z; hit.x = P.x + m.vx * dt; hit.z = P.z + m.vz * dt; let bang = 0; for (const h of [collideTrees(hit, .18), collide(hit, .42, m.y + .3)]) if (h && h.hit) { const vn = -(m.vx * h.x + m.vz * h.z); if (vn > 0) { bang = vn; m.vx += h.x * vn * 1.15; m.vz += h.z * vn * 1.15; } }
   for (const c of G.vehicles) if (Math.abs(c.x - hit.x) < 4 && Math.abs(c.z - hit.z) < 4 && Math.hypot(c.x - hit.x, c.z - hit.z) < c.T.r + .6 && Math.abs(c.y - m.y) < 1.5) bang = Math.max(bang, v); P.x = hit.x; P.z = hit.z; m.x = P.x; m.z = P.z; m.d += Math.hypot(P.x - x0, P.z - z0);
   const g = groundAt(P.x, P.z, m.y + .6); if (m.off) { m.vy -= 9.8 * dt; m.y += m.vy * dt; m.off += dt; if (m.y <= g) { if (m.off > .3 && !m.own) m.air += m.off; /* only what the hill gives counts */ m.own = 0; if (m.off > .25) { S.land(); puff(P.x, g + .1, P.z, { n: 14, c: ['#ffffff', '#e6edf6'], s: 1.8, z: .12, l: .6, vy: 1.4, g: 6, r: .8 }); } m.y = g; m.vy = 0; m.off = 0; } } else { const vg = (g - m.y) / dt; if (jump && !m.held && v > 1 && G.time > (m.hop || 0)) { m.hop = G.time + .9; m.own = 1; m.vy = Math.max(0, m.vy) + 3.1; m.off = dt; m.y += m.vy * dt; } else if (m.vy - vg > 2.4 && v > 5) { m.off = dt; m.y = Math.max(g, m.y + m.vy * dt); } else { m.vy = damp(m.vy, vg, 18, dt); m.y = g; } } m.held = jump; G.touch.jump = 0;
   if (v > m.top) m.top = v; P.y = P.sy = m.y; P.yaw = m.a; P.vx = m.vx; P.vz = m.vz; P.vy = 0; P.speed = v; P.ground = true; P.mode = 'sled'; m.lean = damp(m.lean || 0, ix, 8, dt); const H = G.hero; place(H, P.x, m.y + .06, P.z, m.a); animPerson(H, dt, { mode: 'sled', near: 1, left: 99, steer: m.lean, brake: iy < -.3 ? 1 : 0 }); place(m.t.m, P.x, m.y + .01, P.z, m.a);
