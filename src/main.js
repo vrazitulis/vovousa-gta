@@ -50,7 +50,7 @@ function signs() { const near = (x, z) => houses.filter(h => h.door && h.k === '
 
 // ---------- input ----------
 let ePress = 0; G.useE = () => { if (ePress) { ePress = 0; return true; } return false; };
-G.setWeapon = () => { const n = { fists: 'Fists', crook: 'Glitsa (crook)', slipper: 'Ancestral Pantofla' }; el('weapon').textContent = gunLabel() || n[G.weapons[G.weapon]]; };
+G.setWeapon = () => { const n = { fists: winter.on ? 'Snowballs' : 'Fists', crook: 'Glitsa (crook)', slipper: 'Ancestral Pantofla' }; el('weapon').textContent = gunLabel() || n[G.weapons[G.weapon]]; };
 const lock = () => { if (!dev.touch && running && !paused && document.pointerLockElement !== R.domElement) { try { const p = R.domElement.requestPointerLock(); p && p.catch && p.catch(() => { G.noLock = 1; }); } catch { G.noLock = 1; } } };
 let ride = 0, lastTalk = -1e4; // a vehicle is on offer; when dialogue last showed
 function action(c) { // one-shot keys
