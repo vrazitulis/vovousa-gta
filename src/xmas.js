@@ -1,8 +1,8 @@
 // Winter in the village: a fir on the square with coloured bulbs, and the festival lights every evening.
 import { THREE, MB, VMAT, TAU } from './util.js';
-import { W, sky, heightAt, addCircle } from './world.js';
+import { W, HW, sky, heightAt, normalAt, waterAt, addCircle } from './world.js';
 import { winter } from './gfx.js';
-import { G } from './game.js';
+import { G, P } from './game.js';
 import { props } from './village.js';
 import { packs } from './missions.js';
 import { ui, talking } from './ui.js';
@@ -16,7 +16,15 @@ packs.pop.push(({ scene }) => {
     for (let i = 0; i < 8; i++) { const a = (i + k * .4) / 8 * TAU; l.sph(['#ff5a48', '#ffd98a', '#6ab8ff', '#8af0a0'][(i + k) % 4], .048, Math.sin(a) * r * .98, h - .20, Math.cos(a) * r * .98); } }
   l.sph('#ffd98a', .13, 0, 4.95, 0); const g = new THREE.Group(), m = new THREE.Mesh(b.build(), VMAT); m.castShadow = m.receiveShadow = true; bulbs = new THREE.Mesh(l.build(), new THREE.MeshBasicMaterial({ vertexColors: true })); g.add(m, bulbs); g.position.set(x, y, z); scene.add(g);
 });
+// Footprints: the last 160, pressed into whatever snow the player walks over. None on asphalt, paving, floors and bridges.
+const PN = 160, m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), nr = new THREE.Vector3(), pt = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), qy = new THREE.Quaternion(); let prints = null, pi = 0, lx = 0, lz = 0, side = 1;
+const paved = (x, z) => { for (const r of W.j.roads) { if (r.c === 'path' || r.c === 'track') continue; const w = (HW[r.c] || 1.7) + .2, p = r.p; for (let i = 1; i < p.length; i++) { const ax = p[i - 1][0], az = p[i - 1][1], dx = p[i][0] - ax, dz = p[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < w) return true; } } return false; };
+function press() {
+  if (P.veh || P.swim || W.room || Math.hypot(P.x - lx, P.z - lz) < .66) return; const yaw = Math.atan2(P.x - lx, P.z - lz), far = Math.hypot(P.x - lx, P.z - lz) > 3; lx = P.x; lz = P.z; if (far) return; side = -side; const x = P.x + Math.cos(yaw) * .11 * side, z = P.z - Math.sin(yaw) * .11 * side, y = heightAt(x, z); if (Math.abs(P.y - y) > .12 || waterAt(x, z) > y || paved(x, z)) return; normalAt(x, z, nr, .3); if (nr.y < .8) return;
+  if (!prints) { const g = new THREE.CircleGeometry(.5, 10).rotateX(-Math.PI / 2).scale(.13, 1, .31); prints = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#5a6c8a', transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), PN); prints.count = 0; prints.frustumCulled = false; sky.scene.add(prints); }
+  m4.compose(pt.set(x, y + .015, z), q4.setFromUnitVectors(up, nr).multiply(qy.setFromAxisAngle(up, yaw)), one); prints.setMatrixAt(pi, m4); prints.instanceMatrix.needsUpdate = true; pi = (pi + 1) % PN; prints.count = Math.max(prints.count, pi || PN);
+}
 packs.tick.push(() => {
   if (tip && G.time > 45 && !G.mission && !G.cine && !G.past && !talking()) { tip = false; setPref('tip', 1); ui.help('Winter where you are? *Pause menu, Season*: then it snows in Vovousa too.', 8); }
   winter.out.value = W.room || G.room ? 0 : 1; if (!bulbs) return; bulbs.material.color.setScalar(.8 + sky.night * 2.6 * (.86 + .14 * Math.sin(G.time * 2.2)));
-  const on = sky.night > .3; if (on && !props.party.visible) { props.party.visible = mine = true; } else if (!on && mine) { props.party.visible = mine = false; } });
+  press(); if (prints) prints.material.opacity = .14 + .40 * (1 - sky.night); const on = sky.night > .3; if (on && !props.party.visible) { props.party.visible = mine = true; } else if (!on && mine) { props.party.visible = mine = false; } });
