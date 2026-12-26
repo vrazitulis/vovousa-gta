@@ -7,4 +7,5 @@ import './home.js';
 import './street.js';
 import './wear.js';
 import './fish.js';
+import './lamps.js';
 import './missions_e.js';
