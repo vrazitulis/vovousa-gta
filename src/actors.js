@@ -4,7 +4,7 @@ import { W, B, heightAt, groundAt, waterAt, surfAt, normalAt, collide, flowAt } 
 import { collideTrees } from './village.js';
 export { person, LOOK } from './people.js';
 import { animal, animBeast } from './animals.js';
-import { carBody, carFar, wheelG, CARM, GLASSM, SEATS } from './cars.js';
+import { carBody, carFar, wheelG, CARM, GLASSM, SEATS, lampsOf } from './cars.js';
 export { animal, animBeast };
 
 // ---------- people ----------
@@ -123,6 +123,9 @@ export function animPerson(g, dt, s) {
 // ---------- vehicles ----------
 const FARG = {}, BODY = {}; let blobG, blobM;
 /** The soft dark patch under every vehicle: without it a car in the shade seems to hover. */
+let glowT; const GLOW = {}, glow = (c, size) => GLOW[c + size] || (GLOW[c + size] = new THREE.PointsMaterial({ color: c, size, map: glowT || (glowT = (() => { const S = 32, d = new Uint8Array(S * S * 4); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const r = Math.hypot(i + .5 - S / 2, j + .5 - S / 2) / (S / 2), a = Math.max(0, 1 - r), k = (j * S + i) * 4; d.fill(Math.min(255, 255 * (a * a * .55 + (r < .3 ? .7 : 0))), k, k + 4); } const t = new THREE.DataTexture(d, S, S); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })()), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+/** Shining lamps: headlights and tail lights at night, brake lights whenever somebody brakes. */
+function lampGlow(v) { const L = lampsOf(v.type); if (!L) return; const [x, zf, zr, y] = L, mk = (z, c, s) => { const p = x ? [-x, y, z, x, y, z] : [0, y, z], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.Points(g, glow(c, s)); m.visible = false; v.g.add(m); return m; }; v.glow = [mk(zf, '#ffedc4', .8), mk(zr, '#c01808', .5), mk(zr - .02, '#ff2a14', .8)]; }
 function blob(T) { if (!blobM) { const S = 32, d = new Uint8Array(S * S * 4), e = t => { const a = clamp((1 - Math.abs(t)) / .8, 0, 1); return a * a * (3 - 2 * a); }; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) d[(j * S + i) * 4 + 3] = 215 * e((i + .5) / S * 2 - 1) * e((j + .5) / S * 2 - 1); const t = new THREE.DataTexture(d, S, S); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; blobM = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); blobG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); }
   const m = new THREE.Mesh(blobG, blobM); m.scale.set(T.bike ? .85 : T.tw * 2 + 1.35, 1, (T.zf || .6) - (T.zr || -.6) + (T.bike ? .9 : 2.7)); m.position.set(0, .05, ((T.zf || .6) + (T.zr || -.6)) / 2); return m; }
 export const VT = {
@@ -146,11 +149,11 @@ export class Vehicle {
     const g = this.g = new THREE.Group(), T = this.T; this.tilt = new THREE.Group(); g.add(this.tilt); this.wheels = [];
     if (T.beast) { this.beast = animal.donkey(); this.tilt.add(this.beast); } else { const [cb, cg] = BODY[type + color] || (BODY[type + color] = carBody(type, color)), m = new THREE.Mesh(cb, CARM); if (cg) m.add(new THREE.Mesh(cg, GLASSM)); m.castShadow = m.receiveShadow = true; this.tilt.add(m); this.body = m; for (const [sx, z, f] of T.bike ? [[0, T.zf, 1], [0, T.zr, 0]] : [[1, T.zf, 1], [-1, T.zf, 1], [1, T.zr, 0], [-1, T.zr, 0]]) { const r = f && T.wf || T.wheel, p = new THREE.Group(); p.position.set(sx * T.tw, r, z); const w = new THREE.Mesh(wheelG(r, T.bike ? .075 : T.wf && !f ? .34 : .19, T.wf ? { k: 't', hub: '#d8b23a', big: 1, rim: r * .55 } : T.bike ? { k: 'b', rim: r * .78 } : { k: type === 'suv' ? 's' : 'c', rim: r * (type === 'suv' ? .7 : .58) }), CARM); w.castShadow = true; p.add(w); g.add(p); this.wheels.push({ p, w, f, r }); } }
     if (type === 'police') { this.lights = [['#ff2a2a', -.25], ['#2a5bff', .25]].map(([c, x]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.32, .12, .16), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, 1.66, -.3); this.tilt.add(m); return m; }); }
-    this.kids = [...g.children]; g.add(this.blob = blob(T)); this.col = color; scene.add(g); this.place();
+    this.kids = [...g.children]; if (!T.beast) lampGlow(this); g.add(this.blob = blob(T)); this.col = color; scene.add(g); this.place();
   }
   /** Full model near you, a light one further off, nothing beyond that. */
   lod(d) {
-    const far = carFar && d > 34 * (W.lodScale || 1) && !this.T.beast && !this.T.bike && this.type !== 'tractor' && this.type !== 'police' && this.driver !== 'player' && !this.keep, off = d > 420 * (W.lodScale || 1); this.g.visible = !off && !this.gone; this.blob.visible = d < 120 && !this.air; if (off || far === this.isFar) return; this.isFar = far;
+    const far = carFar && d > 34 * (W.lodScale || 1) && !this.T.beast && !this.T.bike && this.type !== 'tractor' && this.type !== 'police' && this.driver !== 'player' && !this.keep, off = d > 420 * (W.lodScale || 1); this.g.visible = !off && !this.gone; this.blob.visible = d < 120 && !this.air; if (this.glow) { const on = this.driver && this.hp > 0 && d < 160 && !W.past, dark = on && W.uniforms.uNight.value > .35, I = this.inp; this.glow[0].visible = this.glow[1].visible = dark; this.glow[2].visible = !!on && (I.t < -.1 && this.vf > .6 || !!I.b && this.driver === 'player'); } if (off || far === this.isFar) return; this.isFar = far;
     if (far && !this.fm) { const k = this.type + this.col, q = FARG[k] || (FARG[k] = carFar(this.type, this.col)); this.fm = new THREE.Mesh(q, CARM); this.fm.castShadow = true; this.g.add(this.fm); } if (this.fm) this.fm.visible = far; for (const c of this.kids) c.visible = !far;
   }
   get speed() { return Math.hypot(this.vx, this.vz); }
