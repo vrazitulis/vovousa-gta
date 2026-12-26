@@ -141,7 +141,7 @@ export function layout(p) { if (!p.era) { const q = rng(p.b.s ^ 0x9e37)(), n = p
   (PLANS[p.kind] || PLANS.house)(p); const m = p.rooms[0]; p.want.middle = p.want.middle || [m.cx, m.cz, p.door[0], p.door[1]]; if (W.past) { for (const q of p.rooms) { if (q.st.lamp) q.st.lamp = 'oil'; if (q.st.floor === 'cement') q.st.floor = 'planks'; } for (const i of p.items) if (i.n === 'sofa') i.s *= .5; /* a wooden bench with rugs */ } p.want.middle[4] = 0; if (p.want.back) p.want.back[4] = 0; }
 
 const NAMES = { house: ['Σπίτι', 'Somebody’s house'], shed: ['Αποθήκη', 'A shed'], church: ['Εκκλησία', 'The church'], chapel: ['Αγία Παρασκευή', 'The chapel'], museum: ['Μουσείο Υδροκίνησης', 'Museum of Hydrokinesis'], refuge: ['Καταφύγιο', 'The refuge'], school: ['Σχολείο', 'The school'], kafeneio: ['Καφενείο', 'Η Ωραία Βοβούσα'], clinic: ['Αγροτικό Ιατρείο', 'The rural clinic'] };
-export const title = (b, k) => NAMES[k];
+export const title = (b, k) => b.mine ? ['Το σπίτι του παππού', 'Your house'] : NAMES[k];
 
 // ---------- materials that only exist indoors ----------
 const soft = (f, w = 64, h = 64) => canvasTex(w, h, f, { repeat: false });
