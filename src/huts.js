@@ -1,7 +1,7 @@
 // Along the forest road from the village to the refuge there are hardly any houses: sawmill halls under rusty sheeting, barns, log yards and
 // small timber huts. Which is which, their roofs and their colours were read off the satellite image; walls and heights are estimates.
 import { THREE, lerp, rng, pick } from './util.js';
-import { W, heightAt, addPoly, addCircle, surfAt } from './world.js';
+import { W, heightAt, waterAt, addPoly, addCircle, surfAt } from './world.js';
 import { LOOKS } from './village.js';
 import { faces } from './landmarks.js';
 
@@ -22,7 +22,7 @@ function barn(b, k) {
       else if (r() < .35 && w > 1.8) { f.wall('glass', b.y + 1.3, b.y + 1.95, '#1a2024', (s0 + s1) / 2 - .4, (s0 + s1) / 2 + .4, .07); for (const [a, c, o, q] of [[.9, .07, 0, 1.28], [.9, .07, 0, 1.97], [.07, .7, -.42, 1.62], [.07, .7, .42, 1.62], [.04, .65, 0, 1.62]]) f.box('~wood', '#7a6450', a, c, .05, (s0 + s1) / 2 + o, .09, b.y + q, .6); } }
   }
   for (const q of b.r) k.roof(b.cx, b.cz, 'metal', wall, q, E, .45, L.pitch || .26, true, L.rc || GREY, tone);
-  if (L.wood) W.later.push(() => { const f = front, m = Math.max(1, Math.round(f.l / 7)); for (let i = 0; i < m; i++) { const s = (i + .5) * f.l / m + (i === m >> 1 ? 2.6 : 0), p = f.at(s, 4.2 + r() * 2, 0); if (surfAt(p[0], p[2]) || W.nodes.some(n => Math.hypot(n.x - p[0], n.z - p[2]) < 3)) continue; planks(p[0], p[2], f.an + Math.PI / 2 + (r() - .5) * .25, 3.4 + r() * 1.4, 1.1, .6 + r() * .6); } });
+  if (L.wood) W.later.push(() => { const f = front, m = Math.max(1, Math.round(f.l / 7)); for (let i = 0; i < m; i++) { const s = (i + .5) * f.l / m + (i === m >> 1 ? 2.6 : 0), p = f.at(s, 4.2 + r() * 2, 0); if (surfAt(p[0], p[2]) || [0, 1, 2, 3, 4].some(q => { const x = p[0] + [0, 2.5, -2.5, 0, 0][q], z = p[2] + [0, 0, 0, 2.5, -2.5][q]; return waterAt(x, z) > heightAt(x, z); }) || W.nodes.some(n => Math.hypot(n.x - p[0], n.z - p[2]) < 3)) continue; planks(p[0], p[2], f.an + Math.PI / 2 + (r() - .5) * .25, 3.4 + r() * 1.4, 1.1, .6 + r() * .6); } });
 }
 /** The roofed seating area in front of the refuge: heavy posts, crossed beams with climbers, a pale sheet roof, tables beneath. Nobody lives in it. */
 function pavilion(b, k) { b.top = b.y; W.pavilion = b; }
