@@ -29,6 +29,8 @@ Then go to <http://localhost:8000>. It needs WebGL 2. Opening `index.html` strai
 
 **On a phone or tablet:** the left thumb walks or steers, and pushing the stick to its edge runs. The right thumb looks around. The buttons change with what you are doing: Talk, Get in, Jump and Slap on foot, pedals, handbrake, horn and radio in a vehicle. Tap the radar for the map (pinch to zoom) and the weapon name to switch weapons. The game follows whichever input you used last, so a tablet with a keyboard works too.
 
+**Full screen:** the switch is in the pause menu. Browsers on iPhone do not let a page go full screen, so there the pause menu explains the other way: Share, *Add to Home Screen*, and start the game from its icon. That copy keeps its own saved games; a save code moves yours over. The icon is drawn in `tools/icon.svg`.
+
 ### Indoors
 
 Every building with a roof can be entered: walk to the front door and press E, or tap *Go in*. Go back to the door to leave. Inside, E lights fires, searches trunks, switches the television on, orders coffee, lights a candle, rings the bell, tries the loom, starts the water saw and pets the cat. Some houses have somebody at home, who minds if you open the trunk or come at night. Roofless ruins stay open to the sky, and the grill terrace of the guesthouse has no door.
