@@ -44,12 +44,14 @@ function sheet() {
 export function openWear() { sheet(); }
 
 // ---------- the camera ----------
-const POSES = [['Stand', 'idle', 0], ['Dance', 'dance', 0], ['Sit', 'sit', 0], ['Argue', 'talk', 0], ['Despair', 'angry', 0], ['Hold on', 'jump', 0]]; let pose = 0, T0 = 0, keep = null;
+const POSES = [['Stand', 'idle', 0], ['Dance', 'dance', 0], ['Sit', 'sit', 0], ['Argue', 'talk', 0], ['Despair', 'angry', 0], ['Hold on', 'jump', 0]]; let pose = 0, keep = null;
 export const photo = { on: false };
 /** Freezes the world and lets the camera go round. */
-export function openPhoto() { if (photo.on || G.cine) return false; Object.assign(photo, { on: true, yaw: P.yaw + Math.PI + .5, pitch: .08, r: P.veh ? 8 : 4.2, h: P.veh ? 1.3 : 1.25, x: 0, fov: 45 }); keep = { t: sky.t, y: G.hero.position.y }; pose = 0; T0 = sky.t; el('photo').hidden = false; el('hud').hidden = true; el('ptime').value = sky.t; el('ppose').disabled = !!P.veh || !!P.swim; label(); return true; }
+export function openPhoto() { if (photo.on || G.cine) return false; Object.assign(photo, { on: true, yaw: P.yaw + Math.PI + .5, pitch: .08, r: P.veh ? 8 : 4.2, h: P.veh ? 1.3 : 1.25, x: 0, fov: 45 }); keep = { t: sky.t, y: G.hero.position.y }; pose = 0; seen = ''; el('photo').hidden = false; el('hud').hidden = true; el('ptime').value = sky.t; el('ppose').disabled = !!P.veh || !!P.swim; label(); return true; }
 export function closePhoto() { if (!photo.on) return; photo.on = false; sky.t = keep.t; G.hero.position.y = keep.y; el('photo').hidden = true; el('hud').hidden = false; for (const k of ['cineNew']) G[k] = 0; }
 const label = () => { el('ppose').textContent = 'Pose: ' + POSES[pose][0]; };
+let seen = '', until = 0; /** Is a new picture needed? A still one is not drawn again and again. */
+export const moved = now => { const q = photo, k = [q.yaw, q.pitch, q.r, q.h, q.x, q.fov, sky.t, pose, innerWidth, innerHeight].join(); if (k !== seen) { seen = k; until = now + 700; } return now < until; };
 /** One still frame: places the camera, moves the hero into his pose. */
 export function shootFrame(cam, dt) {
   const q = photo, t = { x: P.x, y: (P.veh ? P.veh.y : P.y) + q.h, z: P.z }, c = Math.cos(q.pitch); let x = t.x + Math.sin(q.yaw) * c * q.r, z = t.z + Math.cos(q.yaw) * c * q.r, y = t.y + Math.sin(q.pitch) * q.r; if (!G.room) y = Math.max(y, groundAt(x, z, y + 2) + .25); cam.position.set(x, y, z); cam.lookAt(t.x + Math.cos(q.yaw) * q.x, t.y, t.z - Math.sin(q.yaw) * q.x); if (cam.fov !== q.fov) { cam.fov = q.fov; cam.updateProjectionMatrix(); }
