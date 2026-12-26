@@ -28,7 +28,7 @@ export async function loadWorld(prog) {
     b.b = [b.a[0] + ux * 38.5, b.a[1] + uz * 38.5]; b.yb = heightAt(...b.b) + .05; }
   W.H = H; stampWater(); { // the pebble bank that runs under the arch of the 1748 bridge, as the drone film shows it
     const L = [[5.2, 12.4, 1.2], [4.2, 6.9, 1.4], [-1.3, -1.2, 1.9], [-7.4, -6.3, 2.8], [-13.4, -12.3, 3.2], [-19.5, -18.4, 3], [-24, -23, 1.6]]; for (let j = Math.floor((-30 - B.z0) / C); B.z0 + j * C < 18; j++) for (let i = Math.floor((-32 - B.x0) / C); B.x0 + i * C < 12; i++) { const x = B.x0 + i * C, z = B.z0 + j * C, y = waterAt(x, z); if (y < 0) continue; let k = 0; for (let n = 0; n < L.length - 1; n++) { const [ax, az, aw] = L[n], [bx, bz, bw] = L[n + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); k = Math.max(k, clamp((aw + (bw - aw) * t + 1.6 - Math.hypot(x - ax - dx * t, z - az - dz * t)) / 1.6, 0, 1)); } const q = j * N + i; if (k > 0) H[q] = Math.max(H[q], H[q] + (y + .5 - H[q]) * k); } }
-  levelRoads(); bankSquare(); stampRoads(); buildGraph();
+  levelRoads(); sinkUnderDecks(); bankSquare(); stampRoads(); buildGraph();
 }
 export function heightAt(x, z) {
   if (W.room && W.room.has(x, z)) return W.room.y; // the floor of the building the player is in (rooms.js)
@@ -55,6 +55,8 @@ function stampWater() {
 /** Marks an outline as paved, so no grass grows on it. */
 W.pave = P => { const xs = P.map(p => p[0]), zs = P.map(p => p[1]); for (let j = Math.floor((Math.min(...zs) - B.z0) / C); j <= Math.ceil((Math.max(...zs) - B.z0) / C); j++) for (let i = Math.floor((Math.min(...xs) - B.x0) / C); i <= Math.ceil((Math.max(...xs) - B.x0) / C); i++) { const x = B.x0 + i * C, z = B.z0 + j * C; if ([[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]].some(([a, b]) => inPoly(P, x + a, z + b))) surf[j * N + i] = surf[j * N + i] || 2; } };
 export const HW = { secondary: 3.3, unclassified: 2.4, residential: 1.9, service: 1.7, track: 1.7, path: .7, footway: .7, steps: .8, pedestrian: 1.5 };
+/** The ground stays a hand's breadth below a road bridge, so that it never shows through the asphalt. */
+function sinkUnderDecks() { for (const b of W.j.bridges) { if (b.k !== 'road') continue; const [ax, az] = b.a, L = Math.hypot(b.b[0] - ax, b.b[1] - az), ux = (b.b[0] - ax) / L, uz = (b.b[1] - az) / L, hw = L > 40 ? 4 : 2.5; for (let s = 0; s <= L; s += 1) for (let t = -hw - 1; t <= hw + 1; t += 1) { const i = Math.round((ax + ux * s + uz * t - B.x0) / C), j = Math.round((az + uz * s - ux * t - B.z0) / C), x = B.x0 + i * C - ax, z = B.z0 + j * C - az, q = x * ux + z * uz; if (q < 1.6 || q > L - 1.6 || Math.abs(x * uz - z * ux) > hw + .9) continue; H[j * N + i] = Math.min(H[j * N + i], lerp(b.ya, b.yb, q / L) - .22); } } }
 /** Beds every road into the hillside: level from edge to edge, smooth lengthways, and a metre clear of the river. Bridges and the paved square keep their heights. */
 function levelRoads() {
   const fix = new Uint8Array(N * N), K = (x, z) => Math.round((z - B.z0) / C) * N + Math.round((x - B.x0) / C), near = W.j.bridges.map(b => [b, Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1])]), pads = W.pads.map(p => [p[0] - 1, p[1] - 1, p[2] + 1, p[3] + 1]);
@@ -249,7 +251,7 @@ export function buildBridges(scene, mats) {
   const st = new MB(), wd = new MB(), rd = new MB();
   for (const b of W.j.bridges) {
     const [ax, az] = b.a, [bx, bz] = b.b, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz, nz = -ux, stone = b.k === 'stone', small = b.k === 'foot', old = stone || small, hw = stone ? 1.4 : small ? 1.15 : (L > 40 ? 4 : 2.5), arch = stone ? 11 : small ? 5.1 : 0, CR = 983.95;
-    const top = small ? s => s < 9.5 ? lerp(b.ya + .05, CR, s / 9.5) : s < 24 ? CR + .22 * Math.max(0, Math.cos((s - 17) / 7.5 * Math.PI / 2)) : lerp(CR, b.yb, (s - 24) / (L - 24)) : s => lerp(b.ya, b.yb, s / L) + (stone ? (b.w + 11.35 - lerp(b.ya, b.yb, .5)) * Math.pow(Math.sin(Math.PI * clamp(s / L, 0, 1)), 1.25) : .06);
+    const top = small ? s => s < 9.5 ? lerp(b.ya + .05, CR, s / 9.5) : s < 24 ? CR + .22 * Math.max(0, Math.cos((s - 17) / 7.5 * Math.PI / 2)) : lerp(CR, b.yb, (s - 24) / (L - 24)) : s => lerp(b.ya, b.yb, s / L) + (stone ? (b.w + 11.35 - lerp(b.ya, b.yb, .5)) * Math.pow(Math.sin(Math.PI * clamp(s / L, 0, 1)), 1.25) : lerp(-.06, .06, clamp(Math.min(s, L - s) / 3, 0, 1)));
     W.decks.push({ b, at(x, z) { const s = (x - ax) * ux + (z - az) * uz, t = (x - ax) * nx + (z - az) * nz; return s < 0 || s > L || Math.abs(t) > hw + .15 ? null : top(s); } });
     const pt = (s, t, y) => [ax + ux * s + nx * t, y, az + uz * s + nz * t], n = stone ? 82 : small ? 96 : 8, mid = small ? 17 : L / 2 - (stone ? .5 : 0);
     const bot = s => { const g = Math.min(heightAt(ax + ux * s, az + uz * s), b.w) - 2.5; if (!old) return top(s) - .8; const d = Math.abs(s - mid); return d < arch ? b.w - .6 + (top(mid) - (small ? .62 : 1.05) - b.w + .6) * Math.sqrt(1 - (d / arch) ** 2) : g; };
