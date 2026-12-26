@@ -36,7 +36,7 @@ async function ride(i) {
   const from = stops[i], L = stops.filter(s => s !== from); let r = await talk('KTEL Ioannina', 'ΚΤΕΛ · timetable, more or less', pick(TXT.read), [...L.map(s => `${s.name} · €${FARE}`), 'Walk. It is faster.'], 120); if (!(r >= 0 && r < L.length) || G.mission || G.heat > 0 || P.veh) return;
   if (G.money < FARE) { S.bad(); await talk('KTEL Ioannina', 'ΚΤΕΛ · timetable, more or less', TXT.poor, null, 120); return; }
   const to = L[r], I = CAST.iraklis; G.money -= FARE; S.horn(); await talk(I[0], I[1], pick(TXT.on), null, I[2]); G.lock = 1; ui.fade(true); await new Promise(q => setTimeout(q, 1100)); sky.t = (sky.t + .3 + Math.hypot(to.x - from.x, to.z - from.z) / 4200) % 24;
-  const p = free(to.x + Math.sin(to.yaw) * 1.3, to.z + Math.cos(to.yaw) * 1.3, .5); warp(p.x, p.z, to.yaw); leave(to); await new Promise(q => setTimeout(q, 700)); G.lock = 0; ui.fade(false); bark(bus.v, pick(TXT.off), 4.5, 2.9); 
+  const M = W.main, d = to.k > M.length / 2 ? -1 : 1, a = M[to.k], b = M[Math.max(0, Math.min(M.length - 1, to.k + d * 2))], w = Math.atan2(b[0] - a[0], b[1] - a[1]), p = free(to.x + Math.sin(to.yaw) * 1.2 + Math.sin(w) * 1.6, to.z + Math.cos(to.yaw) * 1.2 + Math.cos(w) * 1.6, .5); warp(p.x, p.z, w); G.cam.yaw = w; /* and there it goes */ leave(to); await new Promise(q => setTimeout(q, 700)); G.lock = 0; ui.fade(false); bark(bus.v, pick(TXT.off), 4.5, 2.9); 
 }
 packs.pop.push(q => { scene = q.scene; stops.length = 0; bus = null; busy = false; for (const [name, sign, x, z] of AT) { const s = site(x, z); if (!s) continue; Object.assign(s, { name, sign }); stops.push(s); build(s); (G.sights || (G.sights = [])).push({ x: s.x, z: s.z, t: 'B', c: '#1d6b72', near: 1 }); } });
 packs.tick.push(dt => {
