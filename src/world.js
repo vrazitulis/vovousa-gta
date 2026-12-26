@@ -101,13 +101,21 @@ function buildGraph() {
   W.nodes = nodes;
 }
 export function nearestNode(x, z, f) { let b = 0, bd = 1e9; W.nodes.forEach((n, i) => { const d = (n.x - x) ** 2 + (n.z - z) ** 2; if (d < bd && (!f || f(n))) { bd = d; b = i; } }); return b; }
+const SQ = { x: 0, z: 0 }, open = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), y = groundAt(ax, az); for (let k = 1.5; k < L - .5; k += 1) { const x = SQ.x = ax + (bx - ax) * k / L, z = SQ.z = az + (bz - az) * k / L; collide(SQ, .7, Math.max(y, groundAt(x, z)) + .3); if (SQ.x !== x || SQ.z !== z) return false; } return true; };
+/** The road nearest to you that you can get to without going through a house. */
+function startNode(x, z, ok) { const no = [], f = n => (!ok || ok(n)) && !no.includes(n), a = nearestNode(x, z, f); let i = a; for (let k = 0; k < 7; k++) { const n = W.nodes[i]; if (Math.hypot(n.x - x, n.z - z) > 60) break; if (open(x, z, n.x, n.z)) return i; no.push(n); i = nearestNode(x, z, f); } return a; }
 export function route(ax, az, bx, bz, drive = true) {
-  const n = W.nodes, ok = drive ? m => m.e.some(e => e.c !== 'path' && e.c !== 'footway' && e.c !== 'steps') : null, s = nearestNode(ax, az, ok), t = nearestNode(bx, bz, ok), D = new Float64Array(n.length).fill(1e9), P = new Int32Array(n.length).fill(-1), hp = [[0, s]]; D[s] = 0;
+  const n = W.nodes, ok = drive ? m => m.e.some(e => e.c !== 'path' && e.c !== 'footway' && e.c !== 'steps') : null, s = startNode(ax, az, ok), t = nearestNode(bx, bz, ok), D = new Float64Array(n.length).fill(1e9), P = new Int32Array(n.length).fill(-1), hp = [[0, s]]; D[s] = 0;
   while (hp.length) { const [d, i] = hp[0], l = hp.pop(); if (hp.length) { let k = 0; hp[0] = l; for (;;) { let c = 2 * k + 1; if (c >= hp.length) break; if (c + 1 < hp.length && hp[c + 1][0] < hp[c][0]) c++; if (hp[c][0] >= hp[k][0]) break; [hp[c], hp[k]] = [hp[k], hp[c]]; k = c; } }
     if (d > D[i]) continue; if (i === t) break;
-    for (const e of n[i].e) { if (drive && (e.c === 'path' || e.c === 'footway' || e.c === 'steps')) continue; const nd = d + e.w; if (nd < D[e.to]) { D[e.to] = nd; P[e.to] = i; hp.push([nd, e.to]); let k = hp.length - 1; while (k) { const p = (k - 1) >> 1; if (hp[p][0] <= hp[k][0]) break; [hp[p], hp[k]] = [hp[k], hp[p]]; k = p; } } } }
+    for (const e of n[i].e) { if (drive && (e.c === 'path' || e.c === 'footway' || e.c === 'steps')) continue; const nd = d + e.w + (drive && e.dw || 0); if (nd < D[e.to]) { D[e.to] = nd; P[e.to] = i; hp.push([nd, e.to]); let k = hp.length - 1; while (k) { const p = (k - 1) >> 1; if (hp[p][0] <= hp[k][0]) break; [hp[p], hp[k]] = [hp[k], hp[p]]; k = p; } } } }
   if (D[t] > 1e8) return [[ax, az], [bx, bz]]; const o = []; for (let i = t; i >= 0; i = P[i]) o.push([n[i].x, n[i].z]); return o.reverse();
 }
+/** Lanes where a pickup would scrape along a house: the driving route takes them only when there is no other way. */
+export function tightLanes() { const q = { x: 0, z: 0 }, S = 17; W.tight = []; W.nodes.forEach((n, a) => { for (const e of n.e) { if (e.c !== 'residential' || e.to < a) continue; const m = W.nodes[e.to], L = Math.hypot(m.x - n.x, m.z - n.z) || 1, ux = (m.x - n.x) / L, uz = (m.z - n.z) / L; let ok = new Uint8Array(S).fill(1);
+    for (let k = 0; k <= L; k += .6) { const x = n.x + ux * k, z = n.z + uz * k, y = groundAt(x, z) + .3, nx = new Uint8Array(S); let any = 0; q.x = x; q.z = z; collide(q, 2.4, y); if (q.x === x && q.z === z) { ok.fill(1); continue; } for (let i = 0; i < S; i++) { if (!(ok[i] || ok[i - 1] || ok[i + 1])) continue; const o = (i - 8) * .15, px = q.x = x - uz * o, pz = q.z = z + ux * o; collide(q, 1.15, y); if (Math.hypot(q.x - px, q.z - pz) < .02) any = nx[i] = 1; } if (!any) { e.dw = 600; for (const b of m.e) if (b.to === a) b.dw = 600; W.tight.push([x, z]); break; } ok = nx; } } });
+  // n.fit: a pickup gets here from the main road without squeezing through
+  const Q = [nearestNode(W.main[0][0], W.main[0][1])]; W.nodes[Q[0]].fit = 1; while (Q.length) for (const e of W.nodes[Q.pop()].e) if (!e.dw && e.c !== 'path' && e.c !== 'footway' && e.c !== 'steps' && !W.nodes[e.to].fit) { W.nodes[e.to].fit = 1; Q.push(e.to); } }
 export function mainRoad() { const s = W.j.roads.filter(r => r.c === 'secondary' && r.n).flatMap(r => [r.p[0], r.p[r.p.length - 1]]), a = s.reduce((p, c) => c[1] > p[1] ? c : p), b = s.filter(p => Math.abs(p[0]) < 120).reduce((p, c) => c[1] < p[1] ? c : p); return route(a[0], a[1], b[0], b[1]); }
 
 // ---------- collision ----------
