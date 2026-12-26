@@ -177,7 +177,7 @@ function terrainMat() {
       wA.rgb/=max(wA.a,1e-4); wN/=max(wA.a,1e-4); tR=wR/max(wA.a,1e-4); vec3 col=wA.rgb;
       float ln=smoothstep(.10,.065,abs(da+.34))*as*smoothstep(.30,.42,n2.g+n1.r*.35-.1); col=mix(col,vec3(.62,.61,.57),ln*.75*(1.-vl));
       float wet=smoothstep(1.5,-.4,dw)*(1.-as)*(1.-cb); col*=1.-.48*wet; tR=mix(tR,.28,wet*.8); col=mix(col,col*vec3(.55,.72,.62),smoothstep(.3,-2.5,dw));
-      float shade=mix(1.,mix(.92,.5,smoothstep(50.,260.,cD)),smoothstep(.25,.8,forest)*(1.-as*.5)); col*=shade; col=mix(col,col*vec3(.7,.95,.55),smoothstep(120.,500.,cD)*fw);
+      float shade=mix(1.,mix(.92,.5,smoothstep(50.,260.,cD)),smoothstep(.25,.8,forest)*(1.-as*.5)); col*=shade; col=mix(col,S*vec3(.95,1.,.9),smoothstep(35.,170.,cD)*fw*.85);
       float cs=texture2D(nz,vW.xz*.00055+uTime*vec2(.0011,.0004)).r; float cloud=smoothstep(.60,.50,cs); col*=.62+.38*cloud;
       col=mix(col,vec3(.47,.445,.385)*(.78+.44*n1.g)*(.72+2.*col.g),as*vl); diffuseColor.rgb=col;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=tR;').replace('#include <normal_fragment_maps>', 'vec3 wn=normalize(vN2);wn=normalize(wn+wN*mix(.95,.25,smoothstep(20.,160.,cD)));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);');
   };
@@ -235,7 +235,7 @@ export function buildWater(scene) {
 
 // ---------- bridges ----------
 export function buildBridges(scene, mats) {
-  const st = new MB(), wd = new MB();
+  const st = new MB(), wd = new MB(), rd = new MB();
   for (const b of W.j.bridges) {
     const [ax, az] = b.a, [bx, bz] = b.b, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz, nz = -ux, stone = b.k === 'stone', small = b.k === 'foot', old = stone || small, hw = stone ? 1.4 : small ? 1.15 : (L > 40 ? 4 : 2.5), arch = stone ? 11 : small ? 5.1 : 0, CR = 983.95;
     const top = small ? s => s < 9.5 ? lerp(b.ya + .05, CR, s / 9.5) : s < 24 ? CR + .22 * Math.max(0, Math.cos((s - 17) / 7.5 * Math.PI / 2)) : lerp(CR, b.yb, (s - 24) / (L - 24)) : s => lerp(b.ya, b.yb, s / L) + (stone ? (b.w + 11.35 - lerp(b.ya, b.yb, .5)) * Math.pow(Math.sin(Math.PI * clamp(s / L, 0, 1)), 1.25) : .06);
@@ -244,7 +244,7 @@ export function buildBridges(scene, mats) {
     const bot = s => { const g = Math.min(heightAt(ax + ux * s, az + uz * s), b.w) - 2.5; if (!old) return top(s) - .8; const d = Math.abs(s - mid); return d < arch ? b.w - .6 + (top(mid) - (small ? .62 : 1.05) - b.w + .6) * Math.sqrt(1 - (d / arch) ** 2) : g; };
     for (let i = 0; i < n; i++) { const s = i / n * L, e = (i + 1) / n * L, T0 = top(s), T1 = top(e), b0 = bot(s + 1e-3), b1 = bot(e - 1e-3), k = 2.4;
       for (const sd of [1, -1]) { const q = [pt(s, hw * sd, b0), pt(e, hw * sd, b1), pt(e, hw * sd, T1), pt(s, hw * sd, T0)], u = [[s / k, b0 / k], [e / k, b1 / k], [e / k, T1 / k], [s / k, T0 / k]]; if (sd < 0) { q.reverse(); u.reverse(); } st.quad(...q.reverse(), old ? '#cfc8b8' : '#bdbab2', u.reverse()); }
-      st.quad(pt(s, -hw, T0), pt(e, -hw, T1), pt(e, hw, T1), pt(s, hw, T0), old ? '#b9b2a2' : '#8a8984', old ? [[0, s / k], [0, e / k], [hw * 2 / k, e / k], [hw * 2 / k, s / k]] : [[s / k, 0], [e / k, 0], [e / k, hw * 2 / k], [s / k, hw * 2 / k]]); st.quad(pt(s, hw, b0), pt(e, hw, b1), pt(e, -hw, b1), pt(s, -hw, b0), '#8d877b', [[s / k, 0], [e / k, 0], [e / k, 1.5], [s / k, 1.5]]); }
+      if (!old && !W.past) rd.quad(pt(s, -hw, T0), pt(e, -hw, T1), pt(e, hw, T1), pt(s, hw, T0), '#ffffff', [[-hw, s], [-hw, e], [hw, e], [hw, s]]); else st.quad(pt(s, -hw, T0), pt(e, -hw, T1), pt(e, hw, T1), pt(s, hw, T0), old ? '#b9b2a2' : '#8a8984', old ? [[0, s / k], [0, e / k], [hw * 2 / k, e / k], [hw * 2 / k, s / k]] : [[s / k, 0], [e / k, 0], [e / k, hw * 2 / k], [s / k, hw * 2 / k]]); st.quad(pt(s, hw, b0), pt(e, hw, b1), pt(e, -hw, b1), pt(s, -hw, b0), '#8d877b', [[s / k, 0], [e / k, 0], [e / k, 1.5], [s / k, 1.5]]); }
     if (stone) { W.bridge = { b, L, mid, arch, hw, top, bot, pt, an: Math.atan2(ux, uz), ux, uz, nx, nz }; continue; }
     if (small) { // after the photograph: one thin ring of long voussoirs, a flat top edged with rough slabs, no railing
       const an = Math.atan2(ux, uz), ry = top(mid) - .62 - b.w + .6; for (const sd of [1, -1]) { for (let i = 0; i < 34; i++) { const f = (i + .5) / 34 * Math.PI, s = mid - Math.cos(f) * (arch + .2), y = b.w - .6 + Math.sin(f) * (ry + .2), q = pt(s, (hw + .03) * sd, y); st.tbox(i % 3 ? '#c9c1ae' : '#b3aa97', .16, .46, .44, q[0], q[1], q[2], an, 1, Math.atan2(Math.cos(f) * (ry + .2), Math.sin(f) * (arch + .2)) * -1 + 0); }
@@ -254,7 +254,12 @@ export function buildBridges(scene, mats) {
     for (const sd of [1, -1]) { const o = (hw - .12) * sd, drop = s => { const q = pt(s, (hw + .9) * sd, 0); return top(s) - heightAt(q[0], q[2]) > .75; }; let r0 = 0, r1 = L; while (r0 < L / 2 && !drop(r0)) r0 += .5; while (r1 > L / 2 && !drop(r1)) r1 -= .5; /* rail only where there is something to fall off */ for (let s = r0; s <= r1; s += ps) { const p = pt(s, o, top(s)); wd.tbox('#8a6a4a', .11, 1.1, .11, p[0], p[1] + .5, p[2], an, .6); if (s + ps <= r1) { const q = pt(s + ps, o, top(s + ps)), pi = Math.atan2(p[1] - q[1], ps), l = Math.hypot(ps, p[1] - q[1]); for (const h of [.55, 1]) wd.tbox('#9a7a56', .07, .1, l + .06, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + h, (p[2] + q[2]) / 2, an, .6, pi, 0, 1); } }
       for (let i = 0; i < 4; i++) { const s = lerp(r0, r1, i / 4), e = lerp(r0, r1, (i + 1) / 4), p = pt(s, o + .1 * sd, 0), q = pt(e, o + .1 * sd, 0); W.walls.push({ ax: p[0], az: p[2], bx: q[0], bz: q[2], y0: Math.min(top(s), top(e)) - .5, y1: Math.max(top(s), top(e)) + .95 }); } }
   }
-  const m = new THREE.Mesh(st.build(), mats.stone); m.castShadow = m.receiveShadow = true; scene.add(m, wd.mesh(mats.wood)); W.stoneBridge && W.stoneBridge(scene, mats);
+  const m = new THREE.Mesh(st.build(), mats.stone); m.castShadow = m.receiveShadow = true; scene.add(m, wd.mesh(mats.wood));
+  if (rd.p.length) { // the road runs on over its bridges: same asphalt, same white edge lines
+    const am = new THREE.MeshStandardMaterial({ roughness: .86, envMapIntensity: .35 }); am.defines = { ...am.defines, USE_UV: 1 }; am.onBeforeCompile = s => { Object.assign(s.uniforms, { gA: { value: T.ground }, gN: { value: T.groundN }, nz: { value: W.noise } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform sampler2D nz;uniform mediump sampler2DArray gA,gN;').replace('#include <map_fragment>', 'vec4 n1=texture2D(nz,vW.xz*.043),n2=texture2D(nz,mat2(.8,.6,-.6,.8)*vW.xz*.31);diffuseColor.rgb=texture(gA,vec3(vW.xz*.4,7.)).rgb*(.82+.4*n1.g)*mix(1.,.62+.76*texture(gN,vec3(vW.xz*.4,7.)).b,.8)*1.2;if(abs(vUv.x)<3.3)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.61,.57),smoothstep(.10,.065,abs(abs(vUv.x)-2.96))*smoothstep(.30,.42,n2.g+n1.r*.35-.1)*.75);'); };
+    const q = new THREE.Mesh(rd.build(), am); q.receiveShadow = true; scene.add(q); }
+  W.stoneBridge && W.stoneBridge(scene, mats);
 }
 
 // ---------- sky and time ----------
