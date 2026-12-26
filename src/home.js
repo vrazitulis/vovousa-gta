@@ -6,6 +6,7 @@ import { houses } from './village.js';
 import { S, noise, tone } from './audio.js';
 import { ui, talk, bark, tk, talking } from './ui.js';
 import { CAST, TALK, packs, focus, LETTERS } from './missions.js';
+import { sideJobs } from './menu.js';
 import { setWeather, wx } from './weather.js';
 
 export const home = { st: 0, purse: 0, b: null, told: 0 };
@@ -42,9 +43,9 @@ function yard(st) {
     for (const u of [-4.6, -1.8]) box('#6d5038', .08, 1.9, .08, u, 4.6, .95); box('#d8d4c8', 2.8, .01, .01, -3.2, 4.6, 1.82); [['#1f4fd0', .5, .62], ['#1f4fd0', .34, .8], ['#f4f0e6', .8, .55], ['#c23a3a', .3, .3]].forEach(([c, w, h], i) => box(c, w, h, .015, -4.25 + i * .72, 4.6, 1.8 - h / 2, 0, .04 - i * .02));
   }
   if (st >= 4) { // a pool with a flamingo, a dish, a grill
-    const pu = -2.4, po = 7.4; flat(pu, po, 1.1); lvl -= .12; cyl('#2b78b4', 1.55, 1.55, .9, pu, po, -.28, 0, 0, 30); for (let i = 0; i < 26; i++) { const q = i / 26 * TAU; for (const y of [.1, .27, .44]) sph(y === .27 ? '#f4f6f8' : '#2f86c8', .13, pu + Math.cos(q) * 1.5, po + Math.sin(q) * 1.5, y, 1.5, .8, 1.5); } cyl('#5fc0dc', 1.45, 1.45, .06, pu, po, .4, 0, 0, 30);
-    sph(PINK, .3, pu + .3, po - .2, .52, 1.3, .55, 1); for (let i = 0; i < 8; i++) sph(PINK, .07, pu + .62 + Math.sin(i * .5) * .1, po - .2, .62 + i * .08); sph(PINK, .09, pu + .74, po - .2, 1.22); sph('#1c1a1a', .045, pu + .85, po - .2, 1.18, 1.4, .8, .8);
-    lvl = home.y; cyl('#d8dadc', .5, .06, .16, -3.4, .32, 4.9, 1.2, 0, 22); cyl('#8d9498', .03, .03, .7, -3.4, .1, 4.7);
+    const pu = .4, po = 7.0; flat(pu, po, 1.0); lvl -= .1; const [X, Y, Z] = H(pu, po), ring = new THREE.TorusGeometry(1.25, .13, 10, 40); cyl('#2b78b4', 1.27, 1.27, .9, pu, po, -.4, 0, 0, 36); for (const [y, c] of [[.12, '#2f86c8'], [.32, '#f4f6f8'], [.52, '#2f86c8']]) b.geo(ring, c, X, Y + y, Z, 1.5708, 0, 0); cyl('#5fc0dc', 1.2, 1.2, .05, pu, po, .44, 0, 0, 36);
+    sph(PINK, .3, pu + .2, po - .1, .56, 1.35, .6, 1); sph('#d9708f', .2, pu - .1, po - .1, .68, 1.5, .5, .8, 0); for (let i = 0; i < 26; i++) { const t = i / 25; sph(PINK, .062 - t * .012, pu + .5 + Math.sin(t * 5.2) * .13 + t * .04, po - .1, .6 + t * .68); } sph(PINK, .085, pu + .5, po - .1, 1.31, 1.2, 1, 1); sph('#f4e8e8', .045, pu + .6, po - .1, 1.28, 1.5, .8, .8); sph('#1c1a1a', .03, pu + .67, po - .1, 1.25, 1.2, 1.1, .8); for (const q of [-1, 1]) sph('#111', .014, pu + .53, po - .1 + q * .075, 1.34);
+    lvl = home.y; sph('#d8dadc', .42, 3.7, .32, 4.9, 1, 1, .2); sph('#aeb2b5', .39, 3.7, .36, 4.9, 1, 1, .16); cyl('#8d9498', .012, .012, .5, 3.7, .55, 4.75, 1.2); sph('#4a4d50', .05, 3.7, .78, 4.85); cyl('#8d9498', .03, .03, .6, 3.7, .12, 4.6);
     lvl = null; const gu = 5.5, go = 1.9; flat(gu, go); box('#2a2a2c', .9, .22, .45, gu, go, .86); for (const u of [-.38, .38]) for (const o of [-.17, .17]) box('#2a2a2c', .035, .78, .035, gu + u, go + o, .39); for (let i = 0; i < 12; i++) box('#8d9498', .012, .012, .45, gu - .4 + i * .072, go, .985); for (let i = 0; i < 5; i++) sph('#8a4a2c', .05, gu - .3 + i * .15, go, 1.02, .8, .7, 2); const [x, y, z] = H(gu, go); grill = [x, y + 1.05, z];
   }
   const m = new THREE.Mesh(b.build(), VMAT); m.castShadow = m.receiveShadow = true; m.layers.enable(1); return m;
@@ -61,6 +62,8 @@ export function raise(st) {
 }
 let kitScene = null, man = null; const LEAF = new THREE.BoxGeometry(.12, .012, .11);
 
+sideJobs.push({ n: 'ΤΟ ΣΠΙΤΙ ΤΟΥ ΠΑΠΠΟΥ', en: 'Grandfather’s house', state: () => home.st >= 4 ? 'Finished, flamingo included. Guests pay rent.' : `${['A ruin.', 'It has walls.', 'It has a roof and a bed.', 'It has a balcony and guests.'][home.st]} Next stage: €${COST[home.st]}. Ask Mastro-Kitsos.`, at: () => man && !man.hidden ? man : null, done: () => home.st >= 4 });
+
 // ---------- the master ----------
 const T = (t, o) => talk(CAST.kitsos[0], CAST.kitsos[1], t, o, CAST.kitsos[2]);
 async function chat() {
@@ -76,9 +79,9 @@ async function chat() {
 const DONE = ['Walls. Real ones. You can knock on them. *Go on, knock.*', 'You have a roof. Nobody in this village will say *“the boy without a roof”* any more.', 'Look at it. *Look* at it. …There is something in my eye. It is *plaster*.', 'The first pool in Vovousa. It is eighty centimetres deep. *Nobody will drown in it but your reputation.*'];
 /** Three days pass; then a slow look at what has been built. */
 function build() { busy = 1; ui.fade(true); const st = home.st + 1; t0 = 0; let k = 0; const beat = () => { if (k++ < 9) { noise(.05, .22, 900 + Math.random() * 500, 3); tone(320 + Math.random() * 60, .05, .05, 'square', 220); setTimeout(beat, k % 3 ? 190 : 420); } }; setTimeout(beat, 700);
-  setTimeout(() => { raise(st); sky.t = 9.4; if (wx.st !== 'clear') { setWeather('clear'); wx.cloud = wx.rain = 0; } P.hp = 100; G.heat = 0; const [x, z] = at(-.6, 6.5), p = free(x, z, .4); P.x = p.x; P.z = p.z; P.y = heightAt(p.x, p.z); P.vx = P.vz = 0; P.yaw = Math.atan2(-home.d.nx, -home.d.nz); G.cam.yaw = P.yaw; seat(); tour = { t: 0 }; ui.fade(false); setTimeout(() => S.good(), 500); }, quiet() ? 0 : 3400); }
+  setTimeout(() => { raise(st); sky.t = 9.4; if (wx.st !== 'clear') { setWeather('clear'); wx.cloud = wx.rain = 0; } P.hp = 100; G.heat = 0; const [x, z] = at(-1.6, 5.2), p = free(x, z, .4); P.x = p.x; P.z = p.z; P.y = heightAt(p.x, p.z); P.vx = P.vz = 0; P.yaw = Math.atan2(-home.d.nx, -home.d.nz); G.cam.yaw = P.yaw; seat(); tour = { t: 0 }; ui.fade(false); setTimeout(() => S.good(), 500); }, quiet() ? 0 : 3400); }
 const quiet = () => window.__g && window.__g.fast;
-const seat = () => { const [x, z] = at(...(home.st >= 4 ? [-.2, 6.3] : [2, 5.9])), p = free(x, z, .4); man.x = p.x; man.z = p.z; man.y = heightAt(p.x, p.z); man.home.x = p.x; man.home.z = p.z; man.yaw = man.home.yaw = Math.atan2(home.d.nx, home.d.nz); };
+const seat = () => { const [x, z] = at(...(home.st >= 4 ? [2.6, 5.7] : [2, 5.9])), p = free(x, z, .4); man.x = p.x; man.z = p.z; man.y = heightAt(p.x, p.z); man.home.x = p.x; man.home.z = p.z; man.yaw = man.home.yaw = Math.atan2(home.d.nx, home.d.nz); };
 packs.pop.push(({ scene, N }) => { if (!W.home) return; kitScene = scene; raise(home.st); (G.sights || (G.sights = [])).push({ x: home.d.x, z: home.d.z, t: 'Ζ', c: '#3f6a86' }); man = N('kitsos', 'old', home.d.x, home.d.z, { over: { cap: '#8f8878', vest: null, top: '#7f93a8', apron: null, hair: '#8a857c' } }); seat(); man.onTalk = () => { if (!busy) return chat(); }; });
 packs.tick.push(dt => {
   if (!man) return; if (home.st >= 3) home.purse = Math.min(CAP[home.st], home.purse + dt * RATE[home.st]); if (lights) lights.visible = sky.night > .3;

@@ -1,5 +1,7 @@
 // The sheets over the game: jobs, saved games, questions, and the title screen's save line.
 import { G, P, persist } from './game.js';
+/** Doing a job a second time pays a fifth. */
+export const encore = m => Math.round((m.pay || 0) / 5);
 import { dist2 } from './util.js';
 import { MISSIONS, CAST, LETTERS, avail } from './missions.js';
 import { ui, el, fmt, dev } from './ui.js';
@@ -54,7 +56,7 @@ function jobs() {
   el('jobsum').innerHTML = now ? `Now: <b>${fmt(now.en)}</b> <span>${el('objlog').innerHTML}</span>` : fmt(`*${done.length} of ${MISSIONS.length}* done. ${open.length ? 'Pick a job to mark the way to it.' : ''}`);
   const sec = (t, n, isOpen) => { const d = document.createElement('details'); d.open = isOpen; d.innerHTML = `<summary>${t} <b>${n}</b></summary>`; if (n) L.append(d); return d; }, row = (d, m, badge, line, f, on) => { const b = document.createElement(f ? 'button' : 'div'); b.className = 'job' + (f ? ' go' : ''); b.innerHTML = `<i>${badge}</i><span><b>${fmt(m.en.replace(/^Odd job: /, ''))}</b><small lang="el">${fmt(m.n)}</small><span>${fmt(line)}</span></span>${f ? `<em>${on ? 'Marked' : 'Show way'}</em>` : ''}`; if (f) { b.onclick = f; if (on) b.setAttribute('aria-pressed', 'true'); } d.append(b); };
   const A = sec('Open', open.length, true); for (const [m, n] of open) row(A, m, LETTERS[m.who] || who(m)[0], `${G.resume === m.id ? '*Not finished last time.* ' : ''}${who(m)} · ${n ? `${api.zone(n.x, n.z)} · ${far(n)} · ` : ''}€${m.pay || 0}`, n && (() => mark(m, n)), n && atWay(n));
-  const odd = G.jobs || [], best = persist.jobs && persist.jobs.get() || {}, B = sec('Side jobs', sideJobs.length + odd.length, true); for (const j of odd) { const ok = avail(j), p = ok && j !== now && jobAt(j); row(B, j, ok ? '€' : '?', ok ? `Again and again · ${api.zone(j.at.x, j.at.z)} · ${far(j.at)}${best[j.id] ? ` · best ${best[j.id].best}` : ''}` : need(j), p && (() => mark(j, p)), p && atWay(p)); } for (const s of sideJobs) { const p = s.at && !s.done() && s.at(); row(B, s, s.done() ? '✓' : '+', s.state(), p && (() => mark(s, p)), p && atWay(p)); } const C = sec('Locked', shut.length, !open.length || shut.length < 9); for (const m of shut) row(C, m, '?', need(m)); const D = sec('Done', done.length, false); for (const m of done) row(D, m, '✓', who(m));
+  const odd = G.jobs || [], best = persist.jobs && persist.jobs.get() || {}, B = sec('Side jobs', sideJobs.length + odd.length, true); for (const j of odd) { const ok = avail(j), p = ok && j !== now && jobAt(j); row(B, j, ok ? '€' : '?', ok ? `Again and again · ${api.zone(j.at.x, j.at.z)} · ${far(j.at)}${best[j.id] ? ` · best ${best[j.id].best}` : ''}` : need(j), p && (() => mark(j, p)), p && atWay(p)); } for (const s of sideJobs) { const p = s.at && !s.done() && s.at(); row(B, s, s.done() ? '✓' : '+', s.state(), p && (() => mark(s, p)), p && atWay(p)); } const C = sec('Locked', shut.length, !open.length || shut.length < 9); for (const m of shut) row(C, m, '?', need(m)); const D = sec('Done', done.length, false); for (const m of done) { const n = G.byId[m.who]; row(D, m, '✓', n && !G.mission ? `${who(m)} · play it again for €${encore(m)}` : who(m), n && !G.mission && (() => { G.again = m.id; mark(m, n); }), n && G.again === m.id && atWay(n)); }
 }
 export function openJobs(short) { if (short) api.pause(true); direct = !!short; jobs(); show('jobs'); }
 
