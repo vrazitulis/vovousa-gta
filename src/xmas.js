@@ -1,6 +1,6 @@
 // Winter in the village: a fir on the square with coloured bulbs, and the festival lights every evening.
 import { THREE, MB, VMAT, TAU } from './util.js';
-import { sky, heightAt, addCircle } from './world.js';
+import { W, sky, heightAt, addCircle } from './world.js';
 import { winter } from './gfx.js';
 import { G } from './game.js';
 import { props } from './village.js';
@@ -18,5 +18,5 @@ packs.pop.push(({ scene }) => {
 });
 packs.tick.push(() => {
   if (tip && G.time > 45 && !G.mission && !G.cine && !G.past && !talking()) { tip = false; setPref('tip', 1); ui.help('Winter where you are? *Pause menu, Season*: then it snows in Vovousa too.', 8); }
-  if (!bulbs) return; bulbs.material.color.setScalar(.8 + sky.night * 2.6 * (.86 + .14 * Math.sin(G.time * 2.2)));
+  winter.out.value = W.room || G.room ? 0 : 1; if (!bulbs) return; bulbs.material.color.setScalar(.8 + sky.night * 2.6 * (.86 + .14 * Math.sin(G.time * 2.2)));
   const on = sky.night > .3; if (on && !props.party.visible) { props.party.visible = mine = true; } else if (!on && mine) { props.party.visible = mine = false; } });

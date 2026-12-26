@@ -51,14 +51,13 @@ export async function loadTextures(small, on) {
   J.push(tex('foliage.webp', 1, on, 1 /* shrinking would blacken the leaf edges */).then(t => { T.foliage = t; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }), tex('bark.webp', 1, on, k).then(t => T.bark = t)); await Promise.all(J);
 }
 /** Winter is chosen before anything is built, so in summer the snow costs nothing. */
-export const winter = { on: false };
+export const winter = { on: false, out: { value: 1 } }; // out: 0 indoors
 /** Snow on whatever faces the sky; k is how much of it stays. */
-const SNOW = (k, std) => winter.on ? `{vec3 sw=inverseTransformDirection(normal,viewMatrix);float sn=smoothstep(.32,.72,sw.y)*${k.toFixed(2)};diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.87),sn);${std ? 'roughnessFactor=mix(roughnessFactor,.88,sn);metalnessFactor*=1.-sn;' : ''}}` : '';
-export const snowOn = SNOW;
+const SNOW = (k, std) => winter.on ? `{vec3 sw=inverseTransformDirection(normal,viewMatrix);float sn=smoothstep(.32,.72,sw.y)*${k.toFixed(2)}*uOut;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.87),sn);${std ? 'roughnessFactor=mix(roughnessFactor,.88,sn);metalnessFactor*=1.-sn;' : ''}}` : '';
 /** Standard material whose normal map also carries roughness in blue. */
 export function pbr(name, { ns = 1, patch, snow = 0, ...o } = {}) {
   const n = T[name + 'N'], m = new THREE.MeshStandardMaterial({ map: T[name], normalMap: n, vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: .55, ...o }); m.normalScale.set(ns, ns);
-  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'vec4 nrT=texture2D(normalMap,vNormalMapUv);float roughnessFactor=roughness*nrT.b;').replace('#include <normal_fragment_maps>', 'vec3 mapN=vec3(nrT.xy*2.-1.,0.);mapN.xy*=normalScale;mapN.z=sqrt(max(1.-dot(mapN.xy,mapN.xy),.05));normal=normalize(tbn*mapN);' + (snow ? SNOW(snow, 1) : '')); patch && patch(s); }; return m;
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'vec4 nrT=texture2D(normalMap,vNormalMapUv);float roughnessFactor=roughness*nrT.b;').replace('#include <normal_fragment_maps>', 'vec3 mapN=vec3(nrT.xy*2.-1.,0.);mapN.xy*=normalScale;mapN.z=sqrt(max(1.-dot(mapN.xy,mapN.xy),.05));normal=normalize(tbn*mapN);' + (snow ? SNOW(snow, 1) : '')); if (snow && winter.on) { s.uniforms.uOut = winter.out; s.fragmentShader = 'uniform float uOut;\n' + s.fragmentShader; } patch && patch(s); }; if (snow) m.customProgramCacheKey = () => 'snow' + snow + name; return m;
 }
 export const std = (color, roughness = .8, metalness = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, vertexColors: true, envMapIntensity: .8, ...o });
 
