@@ -55,7 +55,7 @@ const child = n => n.look === 'kid' || n.id === 'eleni';
 export function wound(n, dmg, dx, dz, by = 'player') {
   if (n.dead) return false; if (by === 'player') { if (child(n)) { bark(n, 'I’m telling *everyone*!'); n.state = 'flee'; n.t = 8; return false; } if (n.side === 'ally') { bark(n, 'Not *me*! The *other* ones!'); return false; } if (n.sacred && !n.foe) { S.bad(); bark(n, pick(['Point that thing at the *bears*!', 'I am *quest-critical*, you donkey!', 'Your grandfather also missed.'])); crime(1, n); return false; } if (n.foe) n.foe.alert = 1; }
   n.life = (n.life ?? 60) - dmg; puff(n.x, n.y + 1.2, n.z, { n: 5, c: ['#7a1414', '#a02020'], s: 1.2, z: .1, l: .45, g: 6 }); if (n.life > 0) { if (!n.foe && !n.ai) { n.state = 'flee'; n.t = 9; if (n.seat) { n.seat = null; n.mode = null; } } else n.flinch = G.time + .35; return false; }
-  Object.assign(n, { dead: 1, down: 1e9, vx: dx * 2.4, vz: dz * 2.4, vy: 1.4, seat: null, gone1: G.time + (n.foe ? 45 : 35), aim: 0 }); n.yaw = Math.atan2(-dx, -dz); n.g.rotation.y = n.yaw; S.punch(); if (by === 'player') { n.foe ? 0 : crime(3, n); G.stats.shot = (G.stats.shot || 0) + 1; } n.onDead && n.onDead(by); return true;
+  Object.assign(n, { dead: 1, down: 1e9, vx: dx * 2.4, vz: dz * 2.4, vy: 1.4, seat: null, gone1: G.time + (n.foe ? 45 : 35), aim: 0 }); n.drop(dx, dz); S.punch(); if (by === 'player') { n.foe ? 0 : crime(3, n); G.stats.shot = (G.stats.shot || 0) + 1; } n.onDead && n.onDead(by); return true;
 }
 const LIFE = { bear: 150, sheep: 40, dog: 50, chicken: 5, donkey: 120 };
 export function woundBeast(b, dmg, dx, dz) {
@@ -98,7 +98,7 @@ function shootAi(n, dt) {
   if (!t) return n.post && Math.hypot(n.post[0] - n.x, n.post[1] - n.z) > 2 ? n.step(n.post[0], n.post[1], 3, dt) : 0;
   const d = dist2(n, t), R = n.range || (n.gun === 'sten' ? 18 : 30); if ((!f.los || d > R) && !n.hold) return stalk(n, f, t, dt); if (!f.los) return 0;
   n.yaw = dampAng(n.yaw, Math.atan2(t.x - n.x, t.z - n.z), 9, dt); n.aim = 1; f.cd -= 0; if (G.time > f.cd) { const st = n.gun === 'sten'; f.burst = f.burst > 0 ? f.burst - 1 : st ? 4 : 0; f.cd = G.time + (f.burst > 0 ? .12 : (st ? 1.5 : 1.7) + Math.random() * 1.1); const s = Math.sin(n.yaw), c = Math.cos(n.yaw), m = [n.x + s * .95, n.y + 1.38, n.z + c * .95], acc = (n.acc ?? .5) * clamp(1.15 - d / 48, .15, 1) * (t === P && P.speed > 5 ? .55 : 1) * (t === P && P.veh ? .6 : 1), h = Math.random() < acc && !(t === P && (talking() || G.cine)), o = h ? 0 : 1; tracer(m, [t.x + (Math.random() - .5) * 2.4 * o + s * 3 * o, t.y + 1.1 + (Math.random() - .3) * o, t.z + (Math.random() - .5) * 2.4 * o + c * 3 * o]); flash(...m); bang(n.gun || 'rifle', clamp(1 - d / 70, .1, .7)); if (h) { if (t === P) { hurt((n.dmg ?? 9) * (P.veh ? .5 : 1), n.why || 'a bullet'); } else wound(t, (n.dmg ?? 9) * 1.6, s, c, n); } }
-  if (!n.hold) { f.mv -= dt; if (f.mv < 0) { f.mv = 1.6 + Math.random() * 2.4; f.sx = pick([-1, 0, 0, 1]); } if (f.sx && !n.hold && G.time > (f.cd - .5)) { } else if (f.sx) { const a = n.yaw + Math.PI / 2 * f.sx, y = n.yaw, v = n.step(n.x + Math.sin(a) * 3, n.z + Math.cos(a) * 3, 1.5, dt); n.yaw = y; return v; } } return 0;
+  if (!n.hold) { f.mv -= dt; if (f.mv < 0) { f.mv = 1.6 + Math.random() * 2.4; f.sx = pick([-1, 0, 0, 1]); } if (f.sx && !n.hold && G.time > (f.cd - .5)) { } else if (f.sx) { const a = n.yaw + Math.PI / 2 * f.sx, y = n.yaw, v = n.step(n.x + Math.sin(a) * 3, n.z + Math.cos(a) * 3, 1.5, dt); n.yaw = y; n.slide = Math.PI / 2 * f.sx; return v; } } return 0;
 }
 
 // ---------- bears at night ----------
